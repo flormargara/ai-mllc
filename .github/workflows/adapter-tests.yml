@@ -1,0 +1,31 @@
+name: mllc-kiro adapter tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "adapters/kiro/**"
+      - "skills/**"
+      - "adapters/issue-destination.json"
+      - "adapters/golden-rules.md"
+      - ".github/ISSUE_TEMPLATE/**"
+      - "core/**"
+      - ".github/workflows/adapter-tests.yml"
+  pull_request:
+
+jobs:
+  pytest:
+    name: mllc-kiro adapter tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install mllc-core (the wrapped core)
+        run: pip install -e ./core
+      - name: Install mllc-kiro with dev dependencies
+        run: pip install -e "./adapters/kiro/wrapper[dev]"
+      - name: Run pytest
+        working-directory: adapters/kiro/wrapper
+        run: pytest -v

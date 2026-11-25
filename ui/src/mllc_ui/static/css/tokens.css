@@ -1,0 +1,77 @@
+/* Panel de seguimiento: every colour of the page comes from these tokens.
+   The other stylesheets name tokens only, never a colour. The light theme is
+   the default; the dark theme gives the same tokens other values. The page
+   writes the theme as `data-theme` on its root element. */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces and lines */
+  --color-page: #f3f4f6;
+  --color-panel: #ffffff;
+  --color-sunken: #f6f7f9;
+  --color-hover: #f2f3f6;
+  --color-chip: #eff0f3;
+  --color-line: #e4e6ea;
+  --color-line-strong: #cfd3da;
+
+  /* Text */
+  --color-text: #15171c;
+  --color-muted: #646b78;
+
+  /* The one accent */
+  --color-accent: #6366f1;
+  --color-accent-text: #4f46e5;
+  --color-accent-soft: #eef0ff;
+  --color-on-accent: #ffffff;
+
+  /* Status colours, fixed in meaning: green current, amber needs review,
+     blue exploring, gray pending and off the path. */
+  --color-current: #147a3a;
+  --color-current-bg: #e6f5ec;
+  --color-review: #ad4f08;
+  --color-review-bg: #fcf1e1;
+  --color-exploring: #1d4ed8;
+  --color-exploring-bg: #e7effd;
+  --color-neutral: #646b78;
+  --color-neutral-bg: #eff0f3;
+
+  /* Images and html reports keep a background of their own. */
+  --color-canvas: #ffffff;
+
+  --shadow-panel: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+/* Dark: neutral grays, the same accent made lighter, and the same status
+   colours made lighter over a translucent tint. The canvas of images and html
+   reports stays as it is. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-page: #131416;
+  --color-panel: #1a1b1e;
+  --color-sunken: #202125;
+  --color-hover: #23252a;
+  --color-chip: #26282d;
+  --color-line: #2a2c31;
+  --color-line-strong: #3a3d44;
+
+  --color-text: #e6e7ea;
+  --color-muted: #8d9098;
+
+  --color-accent: #818cf8;
+  --color-accent-text: #a5b0fc;
+  --color-accent-soft: rgba(129, 140, 248, 0.15);
+  --color-on-accent: #131416;
+
+  --color-current: #4cc485;
+  --color-current-bg: rgba(76, 196, 133, 0.14);
+  --color-review: #eeb04f;
+  --color-review-bg: rgba(238, 176, 79, 0.14);
+  --color-exploring: #6ea8f7;
+  --color-exploring-bg: rgba(110, 168, 247, 0.14);
+  --color-neutral: #979aa2;
+  --color-neutral-bg: rgba(141, 144, 152, 0.16);
+
+  --shadow-panel: none;
+}

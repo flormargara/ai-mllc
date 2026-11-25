@@ -1,0 +1,112 @@
+{
+  "rules": [
+    {
+      "id": "fuente-soporta-target",
+      "version": 1,
+      "description": "La fuente candidata puede sostener legítimamente el target: no lo revela ni queda fuera de la frontera de observación. Campo para personas; el núcleo no lee 'description'.",
+      "applicability": { "stage": "understand", "capability": "assess-feasibility" },
+      "mechanism": "discusion",
+      "default_force": "bloqueante",
+      "status": "active"
+    },
+    {
+      "id": "validacion-temporal-declarada",
+      "version": 1,
+      "description": "El universo declara una estrategia de validación temporal explícita (holdout temporal, ventanas deslizantes o expansivas, o backtesting).",
+      "applicability": { "stage": "observe", "capability": "design-validation" },
+      "mechanism": "atestacion",
+      "default_force": "alerta",
+      "status": "active"
+    },
+    {
+      "id": "features-as-of-sin-leakage",
+      "version": 1,
+      "description": "Cada feature se calcula solo con informacion disponible en la frontera de observacion (as-of fecha_corte); nunca mira mas alla del cutoff. Una referencia confirmada al futuro o al resultado bloquea la feature o la familia hasta que el Data Scientist resuelva.",
+      "applicability": { "stage": "features", "capability": "harvest-features" },
+      "mechanism": "check_determinista",
+      "default_force": "bloqueante",
+      "status": "active"
+    },
+    {
+      "id": "asociacion-anomala-dispara-probe",
+      "version": 1,
+      "description": "Una asociacion anormalmente fuerte entre una feature candidata y el target es una sospecha, no una prueba: dispara un probe profundo antes de habilitar. Alerta, no bloquea; solo una referencia confirmada al futuro o al resultado bloquea.",
+      "applicability": { "stage": "features", "capability": "harvest-features" },
+      "mechanism": "check_determinista",
+      "default_force": "alerta",
+      "status": "active"
+    },
+    {
+      "id": "reuso-feature-store-literal",
+      "version": 1,
+      "description": "Reutilizar una feature publicada del Feature Store cuenta solo como consumo literal. Transformarla o combinarla produce una feature local derivada con procedencia declarada, auditada como cualquier otra.",
+      "applicability": { "stage": "features", "capability": "assess-reuse" },
+      "mechanism": "atestacion",
+      "default_force": "alerta",
+      "status": "active"
+    },
+    {
+      "id": "gate-integridad-dataset",
+      "version": 1,
+      "description": "El dataset pasa el gate de integridad bloqueante: identidad y grano validos, sin contradiccion con el contrato de observacion, target coherente, sin overlap prohibido ni leakage confirmado, esquema consumible con paridad, inputs/receta/particiones con identidad, y correcciones o sampling material con trazabilidad. Un veredicto pendiente o no confiable bloquea igual que una falla.",
+      "applicability": { "stage": "dataset", "capability": "guard-integrity" },
+      "mechanism": "check_determinista",
+      "default_force": "bloqueante",
+      "status": "active"
+    },
+    {
+      "id": "paridad-train-inference",
+      "version": 1,
+      "description": "Train, validation y scoring comparten el mismo esquema logico de inputs (nombres, semantica, tipos compatibles, orden determinista); scoring puede omitir el target. Diferencias declaradas entre variantes o particiones no rompen la paridad.",
+      "applicability": { "stage": "dataset", "capability": "assemble-dataset" },
+      "mechanism": "check_determinista",
+      "default_force": "bloqueante",
+      "status": "active"
+    },
+    {
+      "id": "balance-de-clases",
+      "version": 1,
+      "description": "El balance de clases se presenta como evidencia para aceptacion condicional, junto con missingness, drift, outliers, representatividad y volumen; no bloquea salvo imposibilidad material, una golden rule aplicable o una decision local.",
+      "applicability": { "stage": "dataset", "capability": "guard-integrity" },
+      "mechanism": "check_determinista",
+      "default_force": "alerta",
+      "status": "active"
+    },
+    {
+      "id": "evaluacion-terminal-holdout",
+      "version": 1,
+      "description": "La evaluacion terminal mide la solucion candidata sobre un dataset evaluador reservado hasta el cierre de la revision. Si falta al seleccionar, el copiloto pregunta si debe ejecutarla y no la inicia por su cuenta; el Data Scientist puede cerrar con la evaluacion existente, y la ausencia de una evaluacion terminal separada o cualquier consulta anticipada del evaluador queda registrada como limitacion. Alerta, no es un gate universal.",
+      "applicability": { "stage": "model", "capability": "evaluate-solution" },
+      "mechanism": "atestacion",
+      "default_force": "alerta",
+      "status": "active"
+    },
+    {
+      "id": "baseline-comparador",
+      "version": 1,
+      "description": "Un baseline reproducible (regla, heuristica, referencia estadistica o modelo simple) ofrece un comparador util para los candidatos, pero no es un requisito para ejecutar lo que propone el Data Scientist ni un gate universal. Nace en draft: evaluable pero nunca bloquea, cualquiera sea su fuerza por defecto.",
+      "applicability": { "stage": "model", "capability": "run-experiments" },
+      "mechanism": "discusion",
+      "default_force": "sugerencia",
+      "status": "draft"
+    },
+    {
+      "id": "paridad-train-inference-en-infra-destino",
+      "version": 1,
+      "description": "El esquema logico de inputs que consume la inferencia productiva en la infra destino coincide con el que fijo el dataset (nombres, semantica, tipos compatibles, orden determinista; scoring puede omitir el target). Una ruptura de paridad en el destino bloquea la aceptacion del plan hasta que el Data Scientist la resuelva, posiblemente volviendo aguas arriba.",
+      "applicability": { "stage": "deploy", "capability": "desplegar" },
+      "mechanism": "atestacion",
+      "default_force": "bloqueante",
+      "status": "active"
+    },
+    {
+      "id": "rollback-y-monitoreo-dispuestos",
+      "version": 1,
+      "description": "El plan de deployment dispone un camino de rollback y la infra de monitoreo (drift y performance) para la solucion productivizada. Se presenta como evidencia para aceptar el plan; alerta, no bloquea salvo que el catalogo o una decision local la eleve.",
+      "applicability": { "stage": "deploy", "capability": "desplegar" },
+      "mechanism": "discusion",
+      "default_force": "alerta",
+      "status": "active"
+    }
+  ]
+}

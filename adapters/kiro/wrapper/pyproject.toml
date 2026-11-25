@@ -1,0 +1,25 @@
+[project]
+name = "mllc-kiro"
+version = "0.1.0"
+description = "Thin Kiro adapter over the MLLC deterministic core: renders the core's logical operations as recoverable conversational envelopes."
+requires-python = ">=3.10"
+# mllc-core is the core this adapter wraps. It is installed locally
+# (editable) alongside this package by the bootstrap and in CI, so it is
+# not declared as a resolvable dependency here.
+dependencies = []
+
+[project.scripts]
+mllc-kiro = "mllc_kiro.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

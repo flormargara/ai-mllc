@@ -1,0 +1,31 @@
+name: mllc-cursor adapter tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "adapters/cursor/**"
+      - "skills/**"
+      - "adapters/issue-destination.json"
+      - "adapters/golden-rules.md"
+      - ".github/ISSUE_TEMPLATE/**"
+      - "core/**"
+      - ".github/workflows/cursor-adapter-tests.yml"
+  pull_request:
+
+jobs:
+  pytest:
+    name: mllc-cursor adapter tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install mllc-core (the shared fallback core)
+        run: pip install -e ./core
+      - name: Install mllc-cursor with dev dependencies
+        run: pip install -e "./adapters/cursor/wrapper[dev]"
+      - name: Run pytest
+        working-directory: adapters/cursor/wrapper
+        run: pytest -v

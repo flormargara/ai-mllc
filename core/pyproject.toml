@@ -1,0 +1,22 @@
+[project]
+name = "mllc-core"
+version = "0.1.0"
+description = "Deterministic core CLI for MLLC: sole authority over canonical .mllc/ state."
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+mllc-core = "mllc_core.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0", "pyyaml>=6.0"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

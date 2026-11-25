@@ -1,0 +1,24 @@
+[project]
+name = "mllc-copilot"
+version = "0.1.0"
+description = "Thin Copilot adapter for MLLC: renders the delivery surface into Copilot's native primitives (Agent Skills under .github/skills + always-on custom instructions under .github/instructions) and seeds the project's binding configuration. Reaches the deterministic core through mllc-core; it ships no behavioral wrapper of its own."
+requires-python = ">=3.10"
+# This adapter renders files and seeds configuration; it imports nothing
+# from mllc-core. The surface it renders reaches the core at runtime
+# through the mllc-core CLI (the harness-agnostic fallback), installed
+# alongside this package by the bootstrap. No reverse dependency, and no
+# Python dependency on the core: provisioning is pure file materialization.
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

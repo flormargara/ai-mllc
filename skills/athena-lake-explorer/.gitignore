@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Legacy v1 location; v2 stores runtime metadata under the user cache directory.
+assets/schema_cache.json

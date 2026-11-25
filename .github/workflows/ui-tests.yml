@@ -1,0 +1,31 @@
+name: mllc-ui tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ui/**"
+      - "core/**"
+      - "skills/notebook-report/**"
+      - ".github/workflows/ui-tests.yml"
+  pull_request:
+
+jobs:
+  pytest:
+    name: mllc-ui tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install mllc-core (the panel reads through it)
+        run: pip install -e ./core
+      - name: Install mllc-ui with dev dependencies
+        run: pip install -e "./ui[dev]"
+      - name: Run pytest
+        working-directory: ui
+        run: pytest -v

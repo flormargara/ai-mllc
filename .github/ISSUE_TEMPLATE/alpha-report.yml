@@ -1,0 +1,60 @@
+name: Reporte de alpha
+description: Contanos qué pasó al usar MLLC. Alcanza con unas líneas.
+labels:
+  - alpha-feedback
+  - needs-triage
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Contá lo que viste con tus palabras; no hace falta que sea exhaustivo.
+        Si estás dentro de un agente, el token `/mllc-issue` completa esto por vos.
+  - type: textarea
+    id: what
+    attributes:
+      label: Qué pasó
+      description: Lo que hiciste, lo que esperabas y lo que pasó en cambio. También sirve una sugerencia.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versión de MLLC
+      description: La que informa `mllc-core --version`, si la tenés a mano.
+      placeholder: 0.1.0a1
+    validations:
+      required: false
+  - type: dropdown
+    id: harness
+    attributes:
+      label: Harness
+      description: El entorno de agente desde el que usabas MLLC.
+      options:
+        - Kiro
+        - Cursor
+    validations:
+      required: false
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Etapa
+      description: La etapa en la que estabas, si aplica.
+      options:
+        - intake
+        - understand
+        - observe
+        - features
+        - dataset
+        - model
+        - deploy
+        - Ninguna (router, instalación o fuera de una etapa)
+    validations:
+      required: false
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidencia
+      description: Mensaje de error o extracto de la salida, si lo tenés. Opcional.
+      render: shell
+    validations:
+      required: false

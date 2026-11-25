@@ -1,0 +1,33 @@
+[project]
+name = "mllc-ui"
+version = "0.1.0"
+description = "Read-only tracking panel for an MLLC project: follow the flow state, decisions and results of an initiative."
+requires-python = ">=3.10"
+# mllc-core is installed locally (editable) alongside this package by the
+# bootstrap and in CI, so it is not declared as a resolvable dependency here.
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project.scripts]
+mllc-ui = "mllc_ui.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+mllc_ui = [
+  "static/*.html",
+  "static/css/*.css",
+  "static/js/*.js",
+  "static/js/*/*.js",
+  "static/vendor/*",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
