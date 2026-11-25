@@ -1,0 +1,39 @@
+{
+  "bindings": {
+    "intake": {
+      "capabilities": ["frame-initiative"],
+      "nuclear": "frame-initiative",
+      "support": []
+    },
+    "understand": {
+      "capabilities": ["investigate-sources", "assess-feasibility"],
+      "nuclear": "athena-lake-explorer",
+      "support": ["feature-store-explorer", "s3-persistence-explorer"]
+    },
+    "observe": {
+      "capabilities": ["delimit-universe", "define-target", "design-validation"],
+      "nuclear": "training-universe-builder",
+      "support": ["athena-lake-explorer", "notebook-report"]
+    },
+    "features": {
+      "capabilities": ["harvest-features", "assess-reuse"],
+      "nuclear": "athena-feature-engineer",
+      "support": ["feature-store-explorer", "feature-builder", "feature-constructor", "athena-lake-explorer", "feature-selection", "notebook-report"]
+    },
+    "dataset": {
+      "capabilities": ["assemble-dataset", "guard-integrity"],
+      "nuclear": "modeling-dataset-builder",
+      "support": ["athena-lake-explorer", "notebook-report"]
+    },
+    "model": {
+      "capabilities": ["run-experiments", "evaluate-solution"],
+      "nuclear": "ml-modeling-lab",
+      "support": ["feature-selection", "notebook-report"]
+    },
+    "deploy": {
+      "capabilities": ["desplegar"],
+      "nuclear": "sagemaker-mlops-pipeline",
+      "support": ["s3-persistence-explorer"]
+    }
+  }
+}

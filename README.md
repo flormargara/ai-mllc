@@ -29,14 +29,15 @@ Así que "probar hasta intake" es exactamente la frontera donde hoy hay trabajo 
 
 La instalación (requisitos, bootstrap para Cursor o Kiro, actualización y
 reporte de problemas) está en un solo lugar:
-[`docs/alpha-testers.md`](docs/alpha-testers.md). El bootstrap deja instalados
+[`docs/alpha-testers.md`](docs/alpha-testers.md). Para Claude Code, ver
+[`adapters/claude/README.md`](adapters/claude/README.md). El bootstrap deja instalados
 `mllc-core` (y `mllc-kiro` en Kiro), que usa el flujo por CLI de más abajo.
 
 ## Probar intake
 
-### Opción A — en Kiro o Cursor (experiencia asistida)
+### Opción A — en Kiro, Cursor o Claude Code (experiencia asistida)
 
-Abrí el proyecto bootstrapeado en Kiro (con el agente `mllc`) o en Cursor e invocá:
+Abrí el proyecto bootstrapeado en Kiro (con el agente `mllc`), en Cursor o en Claude Code e invocá:
 
 ```
 /mllc-intake
@@ -262,6 +263,11 @@ adapters/cursor/           # el adapter de Cursor (paridad funcional en V1)
   skills/                  #   /mllc, los siete /mllc-*, metacontrato y operaciones como .cursor/skills/*/SKILL.md
   rules/                   #   constitución y persona como .cursor/rules/*.mdc
   wrapper/                 #   mllc-cursor: el renderer fino (sin wrapper conductual)
+adapters/claude/           # el adapter de Claude Code (ver adapters/claude/README.md)
+  bootstrap.sh             #   instala mllc-core y renderiza la superficie
+  skills/                  #   /mllc, los siete /mllc-*, /mllc-config, metacontrato y operaciones como .claude/skills/*/SKILL.md
+  rules/                   #   constitución y persona como .claude/rules/*.md
+  wrapper/                 #   mllc-claude: el renderer fino (sin wrapper conductual)
 examples/                  # PRDs de ejemplo
 docs/                      # documentación para personas (overview, ADRs, dominio)
 ```
