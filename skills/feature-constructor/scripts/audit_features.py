@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a self-contained feature audit report from persisted local artifacts.
 
-This script never queries Athena. It consumes a report manifest, a bounded aligned
+This script never queries a data source. It consumes a report manifest, a bounded aligned
 feature dataset, and full-population health metrics produced by the caller.
 
 A manifest without `target` (or with `target: null`) runs the target-free audit:
@@ -656,7 +656,7 @@ code {{ background:#edf2f4; padding:2px 5px; border-radius:4px; }}
 <p>{html.escape(distribution_note)}</p></section>
 <section><h2>Veredicto final</h2>{verdict_table}</section>
 <section><h2>Método y límites</h2>
-<ul><li>Métricas de salud: universo completo informado por Athena.</li><li>Gráficos y correlaciones: muestra común persistida, máximo configurable (default 150.000).</li><li>Bandas: 0.60–0.80 sospechosa; ≥0.80 fuerte, usando valor absoluto.</li><li>Pearson y Spearman solo usan columnas numéricas. Categóricas se evalúan por salud y distribución.</li><li>{association_scope}</li></ul></section>
+<ul><li>Métricas de salud: universo completo informado por data-explorer.</li><li>Gráficos y correlaciones: muestra común persistida, máximo configurable (default 150.000).</li><li>Bandas: 0.60–0.80 sospechosa; ≥0.80 fuerte, usando valor absoluto.</li><li>Pearson y Spearman solo usan columnas numéricas. Categóricas se evalúan por salud y distribución.</li><li>{association_scope}</li></ul></section>
 {figures}
 <section><h2>Métricas full-period</h2>{health_table}</section>
 </main></body></html>"""

@@ -169,13 +169,13 @@ def _bound_skills(project: Path) -> set[str]:
 
 def test_activation_provisions_every_skill_the_bindings_name(adapter_dir: Path, project: Path) -> None:
     # A binding never names a skill the harness lacks: the support skills
-    # (feature-store-explorer, feature-builder, feature-constructor,
+    # (data-explorer, feature-builder, feature-constructor,
     # s3-persistence-explorer, ...) travel with the nuclear ones.
     _activate(adapter_dir, project)
     skills_dir = project / KIRO_SKILLS_DIR
 
     bound = _bound_skills(project)
-    assert {"feature-store-explorer", "feature-builder", "feature-constructor", "s3-persistence-explorer"} <= bound
+    assert {"data-explorer", "feature-builder", "feature-constructor", "s3-persistence-explorer"} <= bound
     for skill in sorted(bound):
         assert (skills_dir / skill / "SKILL.md").is_file(), f"{skill} is bound but was not provisioned"
 

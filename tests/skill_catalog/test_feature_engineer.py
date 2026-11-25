@@ -1,4 +1,4 @@
-"""`athena-feature-engineer` as an adopted skill: lint-clean, real Athena modes, MLLC contour.
+"""`feature-engineer` as an adopted skill: lint-clean, real data-explorer modes, MLLC contour.
 
 Checked through the shared source (`skills/`) and the lint's public entry point.
 The methodology itself is prose and is reviewed by reading, not here.
@@ -11,8 +11,8 @@ from catalog_lint import VERBATIM_SKILLS, lint_catalog
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILLS = REPO_ROOT / "skills"
-SKILL_DIR = SKILLS / "athena-feature-engineer"
-ATHENA_SKILL = SKILLS / "athena-lake-explorer" / "SKILL.md"
+SKILL_DIR = SKILLS / "feature-engineer"
+EXPLORER_SKILL = SKILLS / "data-explorer" / "SKILL.md"
 
 
 def whole_skill() -> str:
@@ -28,15 +28,15 @@ def frontmatter_description() -> str:
     return " ".join(match.group(1).split())
 
 
-def athena_modes() -> set[str]:
-    """Modes declared in the mode table of the synced athena-lake-explorer copy."""
-    text = ATHENA_SKILL.read_text(encoding="utf-8")
-    return set(re.findall(r"^\|[^\n]*?\| \*\*([A-Z]+)\*\* \|", text, re.M))
+def explorer_modes() -> set[str]:
+    """Modes declared in the mode table of data-explorer (first column, in bold)."""
+    text = EXPLORER_SKILL.read_text(encoding="utf-8")
+    return set(re.findall(r"^\| \*\*([A-Z]+)\*\* \|", text, re.M))
 
 
 def test_the_skill_is_not_exempt_from_any_lint_rule():
-    assert "athena-feature-engineer" not in VERBATIM_SKILLS
-    own = [v for v in lint_catalog(SKILLS) if v.file.startswith("skills/athena-feature-engineer/")]
+    assert "feature-engineer" not in VERBATIM_SKILLS
+    own = [v for v in lint_catalog(SKILLS) if v.file.startswith("skills/feature-engineer/")]
     assert own == [], [str(v) for v in own]
 
 
@@ -48,12 +48,12 @@ def test_the_description_is_in_english():
     assert not (spanish & words), sorted(spanish & words)
 
 
-def test_athena_delegations_name_only_modes_athena_lake_explorer_has():
-    modes = athena_modes()
-    assert modes == {"QUICK", "INVESTIGATION", "AGENT"}, modes
+def test_delegations_name_only_modes_data_explorer_has():
+    modes = explorer_modes()
+    assert modes == {"QUICK", "INVESTIGATION"}, modes
     text = whole_skill()
     named = set(re.findall(r"\b(QUICK|INVESTIGATION|AGENT|SCOUT)\b(?!\.md)", text))
-    assert named, "the skill names no athena-lake-explorer mode"
+    assert named, "the skill names no data-explorer mode"
     assert named <= modes, sorted(named - modes)
     # The old interface: a scout mode and a notebook driven by query_from_file().
     for stale in ("scout mode", "query_from_file", "read_notebook_cell_output"):

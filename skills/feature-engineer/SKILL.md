@@ -1,17 +1,17 @@
 ---
-name: athena-feature-engineer
+name: feature-engineer
 description: >
-  Coordinate feature engineering over the data lake for a defined universe: discover candidates,
+  Coordinate feature engineering over the project's data sources for a defined universe: discover candidates,
   prioritize feature families with the Data Scientist, build as-of feature blocks (own probe and
   harvest, or in batch), and audit them with a target-free basic filter. Owns the as-of criterion and
   the leakage verdict. Use when the user wants to decide which features are worth building, judge
-  coverage or leakage, author as-of feature SQL, or catalogue features. Delegates every Athena
-  operation to athena-lake-explorer.
+  coverage or leakage, author as-of feature SQL, or catalogue features. Delegates every query to
+  data-explorer.
 ---
 
-# Athena Feature Engineer
+# Feature Engineer
 
-Coordinás la ingeniería de features sobre el data lake. Tu trabajo es *decidir qué feature vale la
+Coordinás la ingeniería de features sobre las fuentes de datos del proyecto. Tu trabajo es *decidir qué feature vale la
 pena, con qué grano y ventana, sin leakage*, y dejarla como un bloque reproducible, no como un
 análisis descartable. Sos el único dueño de dos criterios: el **as-of** y el **veredicto de
 leakage**. Valen igual para lo que construís vos y para lo que construye una skill de soporte.
@@ -22,12 +22,12 @@ Concepto central: una **feature** es una columna *as-of `fecha_corte`* atada a l
 universo. Un snapshot es la fila `(entidad, fecha_corte)` del universo; una feature responde *"¿qué se
 sabe de esa entidad hasta `fecha_corte`?"* agregando comportamiento sobre una ventana
 `(fecha_corte - W, fecha_corte]` hacia atrás. Nunca mira más allá de `fecha_corte` (eso es leakage) y
-nunca se calcula sobre una sola partición suelta. Volvé a este concepto cuando algo no cierre.
+nunca se calcula sobre una foto suelta de la fuente. Volvé a este concepto cuando algo no cierre.
 
 **Ubicación de lo que escribís.** Todo lo que produce esta skill va en la ubicación de artefactos del
 contexto (`artifact_location.stage_dir`), que llamamos `<ubicación>`; los temporales van en
 `<ubicación>/scratch/`. Pasá esa misma ubicación a cada skill de soporte que invoques (como
-`output_dir` para athena-lake-explorer). No elijas una ruta propia ni preguntes dónde guardar.
+`output_dir` para data-explorer). No elijas una ruta propia ni preguntes dónde guardar.
 
 **Qué se pregunta.** Son del Data Scientist las decisiones que cambian el resultado: qué familias
 explorar y en qué orden, qué features se construyen, ventanas de lookback, umbrales del filtrado y
@@ -43,17 +43,18 @@ la forma del bloque. Las skills de soporte ejecutan:
 
 | Necesitás… | Invocás | Le pasás | Te devuelve |
 |---|---|---|---|
-| Un backlog amplio de candidatos con fuentes reales (§1) | **feature-builder** (usa feature-store-explorer y athena-lake-explorer por su cuenta) | el contexto de negocio, el universo y `<ubicación>` | `IDEAS_BACKLOG.md`, `DOMAIN_SCOUT.md`, `FEATURE_HANDOFF.md` |
-| Confirmar una feature publicada puntual | **feature-store-explorer** | Feature Group, columna, grano y referencia temporal | existencia, PK, temporalidad, consumo offline |
-| Un chequeo cerrado sobre una sola fuente: historial de particiones, cobertura, cardinalidad, distribución (§3) | **athena-lake-explorer** en **QUICK** | la pregunta y un template de [`reference/probe-sql.md`](reference/probe-sql.md) | las cifras, con fuente y rango |
-| Evidencia que cruza fuentes: cobertura as-of contra el universo, correr y validar un bloque (§3) | **athena-lake-explorer** en **AGENT**, con `output_dir` = `<ubicación>/athena/` | el SQL, el dominio permitido y los chequeos | un bloque de evidencia y el SQL persistido |
+| Un backlog amplio de candidatos con fuentes reales (§1) | **feature-builder** (usa data-explorer por su cuenta) | el contexto de negocio, el universo y `<ubicación>` | `IDEAS_BACKLOG.md`, `DOMAIN_SCOUT.md`, `FEATURE_HANDOFF.md` |
+| Confirmar una feature que ya existe (en el universo, en un dataset previo o en un feature store del proyecto) | **data-explorer** en **QUICK** | la fuente, la columna, el grano y la referencia temporal | existencia, clave, temporalidad |
+| Un chequeo cerrado sobre una sola fuente: historial disponible, cobertura, cardinalidad, distribución (§3) | **data-explorer** en **QUICK** | la pregunta y un template de [`reference/probe-sql.md`](reference/probe-sql.md) | las cifras, con fuente y rango |
+| Evidencia que cruza fuentes: cobertura as-of contra el universo, correr y validar un bloque (§3) | **data-explorer** en **INVESTIGATION**, con `output_dir` = `<ubicación>/data-explorer/` | el SQL, el dominio permitido y los chequeos | un bloque de evidencia y el SQL persistido |
 | Construir en lote las features priorizadas (§3) | **feature-constructor** (modo sin target) | la ruta del `FEATURE_HANDOFF.md`, las referencias del universo sin su target y `<ubicación>` | SQL aprobados, estados de fabricabilidad, reporte |
 | Filtrado básico del set (§4) | **feature-selection** (modo sin target) | el contexto, los bloques, el spine del universo y `<ubicación>` | set conservado y motivo de cada descarte |
 | Un reporte legible de la evidencia (opcional) | **notebook-report** | `<ubicación>`, scripts y salidas, propósito | reporte y figuras |
 
 Toda consulta que une fuentes (un bloque contra el universo lo es) pasa el gate de dominio de
-athena-lake-explorer, por eso va en AGENT y no en QUICK. Usá INVESTIGATION solo si el Data Scientist
-quiere una investigación reproducible con reporte propio. Si ya hay evidencia en el contexto o en lo
+data-explorer, por eso va en INVESTIGATION y no en QUICK. Pedile solo la evidencia que necesitás (el
+bloque, sus cifras y el SQL persistido); el reporte narrativo es opcional y lo decide el Data
+Scientist. Si ya hay evidencia en el contexto o en lo
 que dejó feature-builder (`DOMAIN_SCOUT.md`), reusala en vez de volver a consultar.
 
 ---
@@ -94,16 +95,16 @@ que trajo `DOMAIN_SCOUT.md` sin repetir el scouting:
 
 1. `schema.tabla` exacta, columnas y tipos.
 2. **Join keys contra el grano del universo**; sin eso la feature no se ata a los snapshots.
-3. **Columna de fecha del as-of y esquema de particiones**: ¿hay historial que permita calcular la
-   feature *as-of `fecha_corte`* histórica, o es un snapshot mono-partición (`dim_*` con el estado
-   actual)? Este juicio es tuyo; la cifra la mide athena-lake-explorer en QUICK
+3. **Columna de fecha del as-of e historial**: ¿hay historial que permita calcular la feature *as-of
+   `fecha_corte`* histórica, o la fuente solo guarda el estado actual (una tabla maestra que se
+   sobrescribe)? Este juicio es tuyo; la cifra la mide data-explorer en QUICK
    (template 0 de [`reference/probe-sql.md`](reference/probe-sql.md)).
 
 ### Completion criterion
 
 Hay un backlog de candidatos con fuente real, y cada fuente que vas a usar tiene su sección en
 `SOURCES.md` con join keys que matchean el grano, columna as-of y veredicto de historial (con
-historial / mono-partición).
+historial / solo estado actual).
 
 ---
 
@@ -155,7 +156,7 @@ Por feature, con evidencia estructural (fuente, linaje, fechas), sin mirar el ta
 
 | Riesgo | Señal | Acción |
 |---|---|---|
-| **Temporal (as-of)** | la fuente no permite reconstruir el valor a `fecha_corte`: mono-partición mutable, o dato que solo existe con fecha posterior al corte | descartar, o aceptar como proxy con el leakage declarado y OK explícito del Data Scientist |
+| **Temporal (as-of)** | la fuente no permite reconstruir el valor a `fecha_corte`: tabla que solo guarda el estado actual y cambia, o dato que solo existe con fecha posterior al corte | descartar, o aceptar como proxy con el leakage declarado y OK explícito del Data Scientist |
 | Identidad | ID, hash o función determinista de la clave | descartar |
 | Linaje del target | su cálculo pasa por el evento que define la etiqueta | descartar |
 | Producción | no existe en el batch de scoring al momento de inferencia | confirmar antes de aprobar |
@@ -165,15 +166,15 @@ con su motivo, para no volver a probarla.
 
 ### 3a. Vía propia: probe y harvest
 
-**Probe** — viabilidad del candidato sobre una partición representativa, con los templates de
-[`reference/probe-sql.md`](reference/probe-sql.md): historial de particiones, cobertura y
-cardinalidad, distribución. Son chequeos de una sola fuente: athena-lake-explorer en QUICK. Si querés
-anticipar la cobertura as-of contra un snapshot, es un join: AGENT. Reportá cobertura %,
+**Probe** — viabilidad del candidato sobre un período representativo, con los templates de
+[`reference/probe-sql.md`](reference/probe-sql.md): historial disponible, cobertura y
+cardinalidad, distribución. Son chequeos de una sola fuente: data-explorer en QUICK. Si querés
+anticipar la cobertura as-of contra un snapshot, es un join: INVESTIGATION. Reportá cobertura %,
 cardinalidad, resumen de distribución y veredicto de leakage.
 
 **Harvest** — solo si el probe pasó. Convenciones y template:
 [`reference/feature-sql.md`](reference/feature-sql.md). La feature se agrega como columna al bloque de
-su fuente, `<ubicación>/features_<fuente>.sql`. Pedile a athena-lake-explorer en AGENT que lo corra y
+su fuente, `<ubicación>/features_<fuente>.sql`. Pedile a data-explorer en INVESTIGATION que lo corra y
 mida contra los snapshots: filas del bloque vs. filas del universo, duplicados por
 `(entidad, fecha_corte)`, cobertura y distribución de la columna nueva.
 
@@ -189,7 +190,7 @@ verificá vos el contrato de bloque y el veredicto de leakage de cada feature `C
 
 Cada feature de la familia tiene una fila en `FEATURE_CATALOG.md` con su bloque, su veredicto de
 leakage y su status; cada bloque aprobado cumple las cuatro propiedades del contrato con la cifra
-medida (filas, duplicados, cobertura) en la evidencia de athena-lake-explorer o del constructor.
+medida (filas, duplicados, cobertura) en la evidencia de data-explorer o del constructor.
 
 ---
 
@@ -220,8 +221,8 @@ Terminás presentando al Data Scientist; registrar el resultado y decidir son de
 - El set conservado, por familia, con sus bloques.
 - Lo descartado y por qué (leakage, fabricabilidad, filtrado).
 - Cada salida con una línea de descripción, lista para registrarse como referencia: los bloques,
-  `SOURCES.md`, `FEATURE_CATALOG.md`, la evidencia de athena-lake-explorer y el reporte de
-  feature-selection. Atribuí cada una a la skill que la produjo (`athena-feature-engineer`,
+  `SOURCES.md`, `FEATURE_CATALOG.md`, la evidencia de data-explorer y el reporte de
+  feature-selection. Atribuí cada una a la skill que la produjo (`feature-engineer`,
   `feature-constructor`, `feature-selection`…).
 - Tu interpretación: qué cubre el set, qué familias quedaron sin explorar, qué riesgos as-of o de
   cobertura siguen abiertos, qué features quedaron aceptadas como proxy con leakage declarado.
@@ -239,24 +240,24 @@ dupliques. Dos capas: mecánica y semántica.
 ```markdown
 # Sources — <feature set>
 
-## ueno_staging.ueno_payments_service_service_payments
+## pagos
 
 **Mecánica**
-- Grano / join keys: `cod_persona` (matchea el grano del universo)
-- Partición: `partition_date` diaria — **con historial** (soporta as-of fecha_corte)
+- Grano / join keys: `id_cliente` (matchea el grano del universo)
+- Historial: un registro por pago, desde 2024-01 — **con historial** (soporta as-of fecha_corte)
 - Columna de fecha as-of: `fecha_pago`
 - Columnas relevantes: `monto` (string→double), `estado`, `cod_servicio`
 
 **Semántica**
 - Evento válido: `estado = 'CONFIRMED'` (los reversados quedan como `REVERSED`)
 - Gotcha: hueco de datos 2026-07-01..2026-07-14 — evitá snapshots que dependan de esa ventana
-- Confirmado contra: evidencia de `understand` + DESCRIBE (vía athena-lake-explorer)
+- Confirmado contra: evidencia de `understand` + DESCRIBE (vía data-explorer)
 
-## dim_persona_fisica
+## clientes
 
 **Mecánica**
-- Grano / join keys: `cod_persona`
-- Partición: **mono-partición** — solo estado actual, sin historial
+- Grano / join keys: `id_cliente`
+- Historial: **ninguno** — la tabla se sobrescribe con el estado actual
 - Columna de fecha as-of: ninguna utilizable
 
 **Semántica**
@@ -281,10 +282,10 @@ la columna **Bloque** mapea cada feature al SQL que la calcula.
 
 | Feature | Familia | Bloque | Fuente | Ventana | Cobertura | Cardinalidad | Leakage | Status |
 |---------|---------|--------|--------|---------|-----------|--------------|---------|--------|
-| trx_monto_mediana_90d | pagos | features_payments.sql | ueno_staging.ueno_payments_service_service_payments | 90d | 87% | continua | as-of OK | ✅ aprobado |
-| trx_count_180d | pagos | features_payments.sql | ueno_staging.ueno_payments_service_service_payments | 180d | 91% | conteo | as-of OK | ✅ aprobado |
-| dem_edad | demografía | — | dim_persona_fisica | — | 100% | continua | ❌ mono-partición (estado actual) | ❌ descartado |
-| cod_referencia | solicitud | — | pr_staging.ap_solicitud | — | 100% | ID único | ❌ identidad | ❌ descartado |
+| trx_monto_mediana_90d | pagos | features_pagos.sql | pagos | 90d | 87% | continua | as-of OK | ✅ aprobado |
+| trx_count_180d | pagos | features_pagos.sql | pagos | 180d | 91% | conteo | as-of OK | ✅ aprobado |
+| dem_edad | demografía | — | clientes | — | 100% | continua | ❌ sin historial (estado actual) | ❌ descartado |
+| cod_referencia | solicitud | — | solicitudes | — | 100% | ID único | ❌ identidad | ❌ descartado |
 ```
 
 Status: `✅ aprobado` / `⚠️ revisar` / `❌ descartado` (con motivo).
@@ -294,7 +295,7 @@ Status: `✅ aprobado` / `⚠️ revisar` / `❌ descartado` (con motivo).
 ## Guardrail transversal
 
 - **As-of o nada.** Toda feature se calcula desde los snapshots del universo con `fecha ≤ fecha_corte`;
-  nunca sobre una partición suelta ni sobre el estado actual de un `dim_*` mutable sin declarar el
-  leakage.
-- **Athena solo vía athena-lake-explorer.** Vos decidís qué medir y cómo leerlo; la ejecución, el
-  cliente y la configuración son suyos ([`reference/infrastructure.md`](../athena-lake-explorer/reference/infrastructure.md)).
+  nunca sobre una foto suelta ni sobre el estado actual de una tabla maestra que se sobrescribe sin
+  declarar el leakage.
+- **Datos solo vía data-explorer.** Vos decidís qué medir y cómo leerlo; la ejecución, el motor y la
+  configuración son suyos.

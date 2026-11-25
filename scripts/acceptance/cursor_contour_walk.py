@@ -44,8 +44,8 @@ class Artifact(NamedTuple):
 ARTIFACTS = {
     "intake": [],
     "understand": [
-        Artifact("sources.md", "Candidate lake sources with coverage and grain", "athena-lake-explorer"),
-        Artifact("query_01_coverage.sql", "Monthly coverage of active customers", "athena-lake-explorer"),
+        Artifact("sources.md", "Candidate data sources with coverage and grain", "data-explorer"),
+        Artifact("query_01_coverage.sql", "Monthly coverage of active customers", "data-explorer"),
     ],
     "observe": [
         Artifact("universe_training.sql", "Training universe with cutoff date and target",

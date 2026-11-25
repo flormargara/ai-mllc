@@ -13,8 +13,10 @@ Fill in the sections below for this project. Leaving a section empty means the b
 ## Cross-cutting restrictions
 
 <!-- Constraints that hold across every stage: data-handling limits, access boundaries, compliance obligations, things never to do here. -->
+<!-- Data sources excluded from exploration (for example a layer that holds model outputs), with the reason. -->
 
 ## Tooling
 
 <!-- The tools, environments, and access this project uses; how to reach them; local defaults that differ from the base. -->
+<!-- Data access for data-explorer: where the data lives and the engine. Default: DuckDB in memory over files (CSV, parquet) queried by path. Optionally DATA_SETUP_SQL (a .sql that names the files as views), DATA_DUCKDB_PATH, or DATA_ENGINE=sqlalchemy with DATA_URL set in the environment (never the credentials here). -->
 <!-- For pipeline deployment, also the stable facts the deployment skill reads instead of asking: bucket names (dev, prod, inbound, Athena staging), AWS account, container base image, team conventions, and contacts or alert channels. -->

@@ -1,8 +1,9 @@
-"""Inspect Athena context or execute one read-only query.
+"""Inspect the data configuration, list sources, or execute one read-only query.
 
 Examples:
     python query_cli.py --show-context
-    python query_cli.py "DESCRIBE analytics.orders" --max-rows 50
+    python query_cli.py --list-sources --search orders
+    python query_cli.py "DESCRIBE orders" --max-rows 50
     python query_cli.py --file query.sql --param cutoff=2026-09-01
 """
 
@@ -15,12 +16,12 @@ from pathlib import Path
 from typing import Callable
 
 
-def _load_client() -> tuple[Callable, Callable, Callable]:
+def _load_client() -> tuple[Callable, Callable, Callable, Callable]:
     skill_assets = Path(__file__).resolve().parent.parent / "assets"
     sys.path.insert(0, str(skill_assets))
-    from athena_query import query, render_template, runtime_context
+    from data_query import list_sources, query, render_template, runtime_context
 
-    return query, render_template, runtime_context
+    return query, render_template, runtime_context, list_sources
 
 
 def _parse_params(raw_params: list[str]) -> dict[str, str]:
@@ -49,7 +50,7 @@ def _read_sql(inline_sql: str | None, file_path: str | None) -> str:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Muestra el contexto Athena o ejecuta una query read-only."
+        description="Muestra la configuración de datos, lista fuentes o ejecuta una query read-only."
     )
     source = parser.add_mutually_exclusive_group()
     source.add_argument("sql", nargs="?", metavar="SQL", help="SQL inline entre comillas")
@@ -57,7 +58,17 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--show-context",
         action="store_true",
-        help="Mostrar configuración efectiva sin conectar a Athena",
+        help="Mostrar configuración efectiva sin conectar a la fuente",
+    )
+    parser.add_argument(
+        "--list-sources",
+        action="store_true",
+        help="Listar tablas y vistas con sus columnas y tipos",
+    )
+    parser.add_argument(
+        "--search",
+        metavar="TEXTO",
+        help="Con --list-sources: filtrar por nombre de tabla o columna",
     )
     parser.add_argument(
         "--format",
@@ -94,13 +105,15 @@ def main() -> int:
 
     if args.max_rows < 1:
         parser.error("--max-rows debe ser >= 1.")
-    if args.show_context and (args.sql is not None or args.file is not None):
-        parser.error("--show-context no acepta SQL ni --file.")
-    if not args.show_context and args.sql is None and args.file is None:
-        parser.error("indicá SQL, --file o --show-context.")
+    if (args.show_context or args.list_sources) and (args.sql is not None or args.file is not None):
+        parser.error("--show-context y --list-sources no aceptan SQL ni --file.")
+    if not (args.show_context or args.list_sources) and args.sql is None and args.file is None:
+        parser.error("indicá SQL, --file, --list-sources o --show-context.")
+    if args.search and not args.list_sources:
+        parser.error("--search solo se usa con --list-sources.")
 
     try:
-        query_fn, render_template, context_fn = _load_client()
+        query_fn, render_template, context_fn, list_fn = _load_client()
     except Exception as exc:
         print(f"Error cargando cliente: {exc}", file=sys.stderr)
         return 1
@@ -110,10 +123,12 @@ def main() -> int:
         return 0
 
     try:
-        sql = _read_sql(args.sql, args.file)
-        params = _parse_params(args.param)
-        rendered_sql = render_template(sql, params)
-        df = query_fn(rendered_sql)
+        if args.list_sources:
+            df = list_fn(args.search)
+        else:
+            sql = _read_sql(args.sql, args.file)
+            params = _parse_params(args.param)
+            df = query_fn(render_template(sql, params))
     except Exception as exc:
         print(f"Error ejecutando query: {exc}", file=sys.stderr)
         return 1

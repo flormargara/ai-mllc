@@ -30,15 +30,15 @@ El flujo entre etapas y la ubicación de los artefactos de cada etapa los decide
 
 | Área | Responsabilidad | Skill responsable |
 | --- | --- | --- |
-| EDA | Producir evidencia reproducible sobre datos de Athena | `athena-lake-explorer` |
+| EDA | Producir evidencia reproducible sobre las fuentes de datos del proyecto (archivos con DuckDB o una base vía SQLAlchemy) | `data-explorer` |
 | Universo | Definir población, target, tiempo y splits | `training-universe-builder` |
-| Features | Evaluar y cosechar features as-of | `athena-feature-engineer` |
+| Features | Evaluar y cosechar features as-of | `feature-engineer` |
 | Data preparation | Ensamblar y validar matrices de train/validation/scoring | `modeling-dataset-builder` |
 | Modelado | Fijar el spec, ejecutar experimentos y seleccionar una solución definitiva | `ml-modeling-lab` |
 | MLOps | Productivizar training, inference y monitoring | `sagemaker-mlops-pipeline` |
 | Serving | Exponer una tabla ingerida mediante Delivery/DreamCore | `export-delivery-guide`, opcional |
 
-`athena-lake-explorer` también presta la mecánica de consulta Athena a otros responsables. `feature-store-explorer`, `feature-builder`, `feature-constructor`, `feature-selection`, `notebook-report` y `s3-persistence-explorer` son soportes del ciclo, no etapas que sustituyan a los responsables de la tabla.
+`data-explorer` también presta la mecánica de consulta a otros responsables. `data-explorer`, `feature-builder`, `feature-constructor`, `feature-selection`, `notebook-report` y `s3-persistence-explorer` son soportes del ciclo, no etapas que sustituyan a los responsables de la tabla.
 
 ## Glosario
 
@@ -104,7 +104,7 @@ Repositorio donde el Data Scientist conduce una iniciativa MLLC. Su layout de ar
 
 ### EDA
 
-Investigación reproducible de fuentes, schemas, distribuciones, cardinalidades, relaciones y calidad de datos. Athena Lake Explorer distingue respuestas rápidas de investigaciones persistidas con consultas y reporte.
+Investigación reproducible de fuentes, schemas, distribuciones, cardinalidades, relaciones y calidad de datos. Data Explorer distingue respuestas rápidas de investigaciones persistidas con consultas y reporte.
 
 ### Universo
 
@@ -184,7 +184,7 @@ Conjunto generado por un mismo mecanismo, fuente y plantilla de cálculo. Un man
 
 ### Feature Group
 
-Unidad publicada en SageMaker Feature Store. Puede ofrecer acceso online u offline. `feature-store-explorer` la inspecciona de forma read-only. Consumir literalmente una feature compatible cuenta como reutilización; transformarla o combinarla produce una feature local derivada.
+Unidad publicada en un feature store (por ejemplo SageMaker Feature Store), cuando el proyecto tiene uno. `data-explorer` inspecciona sus tablas de forma read-only. Consumir literalmente una feature compatible cuenta como reutilización; transformarla o combinarla produce una feature local derivada.
 
 ### Probe de features
 
@@ -444,7 +444,7 @@ Skill responsable de una etapa canónica del ciclo.
 
 ### Skill de soporte
 
-Skill que aporta una capacidad transversal —exploración de Feature Store, ideación, selección de features, reportes tipo notebook o forensics S3— sin asumir la autoridad completa de una etapa. Viaja con el catálogo de referencia: toda skill de soporte que un binding nombra se provisiona junto con las nucleares. Una skill de soporte de la que otras skills dependen es fundacional: se provisiona verbatim, sin ediciones, para no propagar un fork a cada dependiente, según [`ADR-0007`](docs/adr/0007-mecanismo-de-binding-de-skills-mllc.md).
+Skill que aporta una capacidad transversal —exploración de datos, ideación, selección de features, reportes tipo notebook o forensics S3— sin asumir la autoridad completa de una etapa. Viaja con el catálogo de referencia: toda skill de soporte que un binding nombra se provisiona junto con las nucleares. Una skill de soporte de la que otras skills dependen es fundacional: se provisiona verbatim, sin ediciones, para no propagar un fork a cada dependiente, según [`ADR-0007`](docs/adr/0007-mecanismo-de-binding-de-skills-mllc.md).
 
 ### Agente
 
@@ -523,7 +523,7 @@ _Avoid_: comando auxiliar, etapa de soporte (se confunde con skill de soporte)
 6. La solución definitiva evaluada cierra Modeling; si se productiviza, sus artefactos identificados alimentan el pipeline de entrenamiento productivo, no constituyen una predicción publicada.
 7. DAG-1 produce artefactos; DAG-2 los consume para predecir; DAG-3 observa datos, predicciones y targets maduros cuando existen.
 8. La persistencia efectiva se verifica en S3; `s3-persistence-explorer` solo la inspecciona.
-9. Feature Store Explorer identifica elementos reutilizables, pero no crea Feature Groups.
+9. Data Explorer identifica features reutilizables, pero no crea ni publica features.
 10. Delivery consume una tabla ya ingerida y no sustituye training, inference ni publicación en el lake.
 
 ## Artefactos principales por etapa
@@ -540,7 +540,6 @@ _Avoid_: comando auxiliar, etapa de soporte (se confunde con skill de soporte)
 
 ## Nomenclatura física vigente
 
-- El skill invocable `athena-feature-engineer` vive en `.agents/skills/athena-feature-explorer/`.
 - `training-universe-builder` aparece en los directorios `training-universe-builder/` y `universe-builder/`.
 - `scoring-event-organizer/` contiene un diseño, no un skill ejecutable.
 - `feature-store-builder/` es un gestor de skills, no el responsable de construir Feature Store.

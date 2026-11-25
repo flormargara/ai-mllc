@@ -230,7 +230,7 @@ def test_a_support_skill_is_handed_the_location_the_nuclear_skill_received(
     handed_to_support: dict[str, Any] = {}
 
     def _support_skill(output_dir: str) -> None:
-        # A verbatim support skill (e.g. athena-lake-explorer) is given an
+        # A support skill (e.g. data-explorer) is given an
         # output_dir; it does not invent one.
         handed_to_support["output_dir"] = output_dir
 

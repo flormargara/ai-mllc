@@ -1,11 +1,11 @@
 # Contrato de SQL de features
 
 Leé esta referencia completa antes de escribir queries candidatas o consolidadas. Contiene el
-contrato durable; la metadata concreta siempre se confirma mediante **athena-lake-explorer**.
+contrato durable; la metadata concreta siempre se confirma mediante **data-explorer**.
 
 ## Forma de una query aprobable
 
-Un archivo representa exactamente una feature y una sola sentencia Athena read-only. Debe poder
+Un archivo representa exactamente una feature y una sola sentencia read-only. Debe poder
 ejecutarse de manera independiente con el universo suministrado.
 
 ```sql
@@ -49,9 +49,10 @@ aplicando cuando la fuente usa datos fechados respecto de una referencia operati
 4. Toda fuente temporal usa `CAST(source_time AS DATE) < u.reference_date`. Esto incluye como máximo
    el cierre del día anterior; nunca uses eventos del propio día de referencia.
 5. La ventana inferior también se expresa respecto de cada fila del universo. Por ejemplo, una
-   ventana de 90 días usa `source_date >= DATE_ADD('day', -90, u.reference_date)` junto con el
-   límite superior estricto.
-6. Particiones y rangos se acotan deliberadamente sin cambiar la semántica por fila.
+   ventana de 90 días usa `source_date >= u.reference_date - INTERVAL 90 DAY` junto con el límite
+   superior estricto. Los ejemplos usan el dialecto de DuckDB, el motor por defecto de data-explorer;
+   con otro motor, la aritmética de fechas cambia.
+6. Los rangos de fechas se acotan deliberadamente sin cambiar la semántica por fila.
 7. Filtros, eventos válidos, joins, aliases y transformaciones provienen del handoff.
 8. Fechas de ejecución, `CURRENT_DATE` y `NOW()` no sustituyen la referencia del universo.
 9. Una división usa `numerator / NULLIF(denominator, 0)` y la auditoría cuenta por separado los
@@ -75,18 +76,18 @@ feature_values AS (
     LEFT JOIN <source> s
       ON s.<source_key> = u.<entity_key>
      AND CAST(s.<event_time> AS DATE) < u.<reference_date>
-     AND CAST(s.<event_time> AS DATE) >= DATE_ADD('day', -<window_days>, u.<reference_date>)
+     AND CAST(s.<event_time> AS DATE) >= u.<reference_date> - INTERVAL <window_days> DAY
      AND <valid_event_filters>
     GROUP BY u.<entity_key>, u.<reference_date>
 )
 ```
 
-## Reutilización literal desde Feature Store
+## Reutilización literal de una feature existente
 
-Primero confirmá Feature Group, feature, PK y temporalidad mediante **feature-store-explorer**. La
-tabla offline, tipos, historial y ejecución se confirman mediante **athena-lake-explorer**.
+Fuente, feature, clave, temporalidad, tipos, historial y ejecución se confirman mediante
+**data-explorer**.
 
-Reutilización literal significa seleccionar la columna publicada desde el offline store. No vuelvas
+Reutilización literal significa seleccionar la columna ya calculada tal como está publicada. No vuelvas
 a calcular su ventana, no agregues la feature y no transformes su valor. Se permiten:
 
 - cast de PK para compatibilizar el join;
@@ -108,7 +109,7 @@ feature_candidates AS (
             ORDER BY fs.<event_time> DESC, fs.<ingestion_time> DESC
         ) AS version_rank
     FROM universe u
-    LEFT JOIN <offline_feature_group_table> fs
+    LEFT JOIN <existing_feature_source> fs
       ON <confirmed_pk_mapping>
      AND CAST(fs.<event_time> AS DATE) < u.<reference_date>
 ),
@@ -119,13 +120,13 @@ feature_values AS (
 )
 ```
 
-No inventes `event_time`, `ingestion_time`, flags de borrado ni precedencia: inspeccionalas. Si el
-offline store no permite reconstruir el valor anterior al corte, la feature no es fabricable para
+No inventes `event_time`, `ingestion_time`, flags de borrado ni precedencia: inspeccionalas. Si la
+fuente de la feature existente no permite reconstruir el valor anterior al corte, la feature no es fabricable para
 ese universo histórico.
 
 ## Validación individual
 
-Pedí a **athena-lake-explorer** que ejecute la candidata y una medición full-period que pruebe:
+Pedí a **data-explorer** que ejecute la candidata y una medición full-period que pruebe:
 
 - `output_rows = universe_rows`;
 - `duplicate_grain_rows = 0`;

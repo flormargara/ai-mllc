@@ -486,7 +486,7 @@ def test_set_binding_can_bind_a_stage_the_file_does_not_list(tmp_path, capsys):
     code, out = _run(
         capsys,
         ["config", "set-binding", *_flags(config_dir, skills_dir),
-         "--stage", "deploy", "--nuclear", "frame-initiative"],
+         "--stage", "deploy", "--nuclear", "frame-initiative", "--support", "[]"],
     )
 
     assert code == 0, out

@@ -36,10 +36,10 @@ FORBIDDEN_MENTION = "forbidden-mention"
 MISSING_BOUND_SKILL = "missing-bound-skill"
 
 # Copies synced verbatim from upstream: exempt from `forbidden-mention` only.
-VERBATIM_SKILLS = frozenset({"athena-lake-explorer", "s3-persistence-explorer"})
+VERBATIM_SKILLS = frozenset({"s3-persistence-explorer"})
 
 CORE_BINDINGS_FILE = "core/src/mllc_core/bindings.py"
-HARNESSES = ("kiro", "cursor", "copilot")
+HARNESSES = ("kiro", "cursor", "copilot", "claude")
 
 ABSOLUTE_PATH_RE = re.compile(
     r"(?<![\w.:/~-])/(?:home|Users|root)/[^\s`\"')\]>]+"

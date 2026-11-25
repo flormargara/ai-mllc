@@ -1,50 +1,50 @@
 # Feature SQL conventions
 
 Cargá este archivo al escribir un bloque en harvest (bloque por fuente, join as-of, ventanas, Jinja).
-Vos **autorás** este `.sql`; **athena-lake-explorer lo corre y lo mide** en AGENT, porque une el
-universo con la fuente.
+Vos **autorás** este `.sql`; **data-explorer lo corre y lo mide** en INVESTIGATION, porque une el
+universo con la fuente. Los ejemplos están en el dialecto de DuckDB, el motor por defecto.
 
 Regla base: una feature es una **columna** de un **bloque**, no un archivo propio. Cada bloque arranca
 desde los snapshots del universo y devuelve `<id_entidad>, fecha_corte, <features...>` con join
-*as-of `fecha_corte`*. Nunca una query sobre una sola partición. El contrato de bloque está en el
+*as-of `fecha_corte`*. Nunca una query sobre una foto suelta de la fuente. El contrato de bloque está en el
 SKILL; este archivo es la forma de cumplirlo en la vía propia.
 
 ---
 
 ## Estructura del bloque `features_<fuente>.sql`
 
-Un archivo por tabla origen. El **universo maneja el grano**: es la tabla que driva el LEFT JOIN,
+Un archivo por fuente. El **universo maneja el grano**: es la tabla que driva el LEFT JOIN,
 así la cobertura se mide contra snapshots y una entidad que aparece en varios `fecha_corte` se
 resuelve sola.
 
 ```sql
--- features_payments.sql
+-- features_pagos.sql
 -- Feature set: pagos de servicios (as-of fecha_corte)
--- Grano:       cod_persona x fecha_corte  (snapshots del universo)
--- Fuente:      ueno_staging.ueno_payments_service_service_payments
--- As-of:       fecha_pago <= fecha_corte   (partición con historial)
+-- Grano:       id_cliente x fecha_corte  (snapshots del universo)
+-- Fuente:      pagos
+-- As-of:       fecha_pago <= fecha_corte   (fuente con historial)
 -- Ventanas:    30 / 90 / 180 días hacia atrás
 -- Features:    trx_count_90d, trx_monto_mediana_90d, trx_count_180d
 -- Leakage:     as-of OK; evento válido estado='CONFIRMED'
 
 WITH universo AS (
-	{{ universo }}   -- spine de snapshots: (cod_persona, fecha_corte)
+	{{ universo }}   -- spine de snapshots: (id_cliente, fecha_corte)
 )
 SELECT
-	u.cod_persona,
+	u.id_cliente,
 	u.fecha_corte,
-	COUNT(CASE WHEN p.fecha_pago >  DATE_ADD('day',  -90, u.fecha_corte) THEN 1 END)   AS trx_count_90d,
-	COUNT(CASE WHEN p.fecha_pago >  DATE_ADD('day', -180, u.fecha_corte) THEN 1 END)   AS trx_count_180d,
-	APPROX_PERCENTILE(
-		CASE WHEN p.fecha_pago > DATE_ADD('day', -90, u.fecha_corte)
+	COUNT(CASE WHEN p.fecha_pago > u.fecha_corte - INTERVAL 90 DAY THEN 1 END)        AS trx_count_90d,
+	COUNT(p.fecha_pago)                                                                AS trx_count_180d,
+	quantile_cont(
+		CASE WHEN p.fecha_pago > u.fecha_corte - INTERVAL 90 DAY
 		     THEN CAST(p.monto AS DOUBLE) END, 0.5)                                     AS trx_monto_mediana_90d
 FROM universo u
-LEFT JOIN ueno_staging.ueno_payments_service_service_payments p
-       ON p.cod_persona  = u.cod_persona
-      AND p.estado       = 'CONFIRMED'
-      AND p.fecha_pago  <= u.fecha_corte
-      AND p.fecha_pago   > DATE_ADD('day', -180, u.fecha_corte)   -- lower bound = ventana más ancha
-GROUP BY u.cod_persona, u.fecha_corte
+LEFT JOIN pagos p
+       ON p.id_cliente  = u.id_cliente
+      AND p.estado      = 'CONFIRMED'
+      AND p.fecha_pago <= u.fecha_corte
+      AND p.fecha_pago  > u.fecha_corte - INTERVAL 180 DAY   -- lower bound = ventana más ancha
+GROUP BY u.id_cliente, u.fecha_corte
 ```
 
 Invariantes no negociables:
@@ -58,7 +58,7 @@ Invariantes no negociables:
 El CTE `universo` es el conjunto de snapshots contra el que se calcula. Dos formas, según cómo quedó
 el universo en las referencias del contexto:
 
-- **Universo materializado** (tabla en staging): `SELECT cod_persona, fecha_corte FROM pr_staging.universo_<modelo>`.
+- **Universo materializado** (un archivo o una tabla): `SELECT id_cliente, fecha_corte FROM 'data/universo_<modelo>.parquet'`.
 - **Universo como SQL** (parametrizado con `{{ fecha_corte }}`): inyectá su cuerpo como el CTE,
   proyectando solo `<id_entidad>, fecha_corte` (el target no entra al bloque), o materializalo una
   vez. Un bloque de features corre igual para train / val / predicción cambiando solo el spine: la
@@ -68,7 +68,10 @@ No hardcodees fechas en el bloque: el `fecha_corte` viene por fila desde el spin
 
 ---
 
-## Prefijos de nombre (`snake_case`, sufijo de ventana)
+## Nombres
+
+Si el proyecto tiene una convención de nombres (en su catálogo de golden rules o en la constitución
+local), esa manda. Si no, prefijo por tipo y sufijo de ventana, en `snake_case`:
 
 | Tipo | Prefijo | Ejemplo |
 |---|---|---|
@@ -86,19 +89,19 @@ explícito el as-of en el nombre.
 
 - `CAST(... AS DOUBLE)` — numéricas guardadas como string
 - `LOG(x + 1)` — colas largas (montos, frecuencias)
-- `DATE_DIFF('day', fecha_evento, u.fecha_corte)` — antigüedad **relativa al corte**, nunca a `now()`
-- `CASE WHEN p.fecha > DATE_ADD('day', -W, u.fecha_corte) THEN ... END` — restringir un agregado a la ventana
+- `date_diff('day', fecha_evento, u.fecha_corte)` — antigüedad **relativa al corte**, nunca a `now()`
+- `CASE WHEN p.fecha > u.fecha_corte - INTERVAL <W> DAY THEN ... END` — restringir un agregado a la ventana
 - `CASE WHEN ... THEN 1 ELSE 0 END` — one-hot de categoría
 
-Cobertura baja → dejá el NaN documentado. Modelos del equipo (LightGBM, XGBoost) manejan NaN; no
-uses `COALESCE(col, 0)` por defecto (convención de workspace: sin imputación por defecto). Un conteo
+Cobertura baja → dejá el NaN documentado. Los modelos de árboles (LightGBM, XGBoost) manejan NaN; no
+uses `COALESCE(col, 0)` por defecto (sin imputación por defecto). Un conteo
 sí puede ser `0` legítimo (no hubo eventos), un monto/ratio ausente normalmente es NaN.
 
 ---
 
-## Fuentes mono-partición (`dim_*` sin historial)
+## Fuentes sin historial (solo estado actual)
 
-Si `SOURCES.md` marcó la fuente como mono-partición (solo estado actual), **no se puede** calcular as-of
+Si `SOURCES.md` marcó la fuente como sin historial (solo estado actual), **no se puede** calcular as-of
 `fecha_corte` histórica: el join `p.fecha <= u.fecha_corte` no aplica porque no hay `fecha`. Opciones:
 
 - Atributo **inmutable** (fecha de nacimiento, país de origen): usable, el estado actual = el de
@@ -106,13 +109,13 @@ Si `SOURCES.md` marcó la fuente como mono-partición (solo estado actual), **no
 - Atributo **mutable** (segmento, ingreso, saldo): usarlo es leakage temporal → descartá en probe,
   o dejalo como proxy con el leakage declarado en `FEATURE_CATALOG.md` y OK explícito del Data Scientist.
 
-Nunca metas un `dim_*` mutable en un bloque as-of sin marcar el riesgo.
+Nunca metas una fuente mutable sin historial en un bloque as-of sin marcar el riesgo.
 
 ---
 
-## Validación contra los snapshots (la corre athena-lake-explorer)
+## Validación contra los snapshots (la corre data-explorer)
 
-Pedile a athena-lake-explorer en AGENT que corra el bloque y te devuelva, calculado en SQL, lo que
+Pedile a data-explorer en INVESTIGATION que corra el bloque y te devuelva, calculado en SQL, lo que
 prueba el contrato. Validá **contra los snapshots**: la cobertura es sobre el universo, no sobre la
 tabla fuente.
 
@@ -122,10 +125,9 @@ WITH bloque AS (
 )
 SELECT
 	COUNT(*)                                                       AS filas_bloque,
-	COUNT(DISTINCT CONCAT(CAST(cod_persona AS VARCHAR), '|', CAST(fecha_corte AS VARCHAR)))
-	                                                               AS claves_distintas,
+	COUNT(DISTINCT (id_cliente, fecha_corte))                      AS claves_distintas,
 	ROUND(100.0 * COUNT(trx_monto_mediana_90d) / COUNT(*), 2)      AS cobertura_pct,
-	APPROX_PERCENTILE(trx_monto_mediana_90d, ARRAY[0.05, 0.5, 0.95]) AS p5_p50_p95
+	quantile_cont(trx_monto_mediana_90d, [0.05, 0.5, 0.95])        AS p5_p50_p95
 FROM bloque
 ```
 

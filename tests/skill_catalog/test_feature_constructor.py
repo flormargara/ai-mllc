@@ -115,9 +115,9 @@ def test_the_skill_runs_target_free_in_the_features_stage():
 
 
 def test_the_feature_engineer_invokes_the_constructor_target_free():
-    text = (REPO_ROOT / "skills" / "athena-feature-engineer" / "SKILL.md").read_text(encoding="utf-8")
+    text = (REPO_ROOT / "skills" / "feature-engineer" / "SKILL.md").read_text(encoding="utf-8")
     match = re.search(r"^### 3b\..*?(?=^### |^## )", text, re.S | re.M)
-    assert match, "athena-feature-engineer has no §3b"
+    assert match, "feature-engineer has no §3b"
     section = " ".join(match.group(0).split())
     assert "modo sin target" in section
     assert "cruza features con el target" not in section

@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """
 Exporta una receta de matriz de modelado (universo + features) a disco, corriendo una query por
-snapshot y concatenando — Athena no aguanta todos los snapshots de un train grande de una sola vez.
+snapshot y concatenando — así una fuente grande no tiene que resolver todos los snapshots de un train
+en una sola consulta.
 
 Agnóstico al proyecto: recibe cualquier receta .sql que use {{ fecha_corte }} como parámetro del
 spine (el mismo parámetro que lleva el universo de scoring). Escribe un archivo por snapshot
 (part_<fecha>.parquet) bajo --out, un dataset particionado que se levanta con pd.read_parquet("<out>/").
 
-Cliente Athena: el de la skill athena-lake-explorer, que vive en la misma carpeta de skills que esta
-(`<skills>/athena-lake-explorer`). Si está en otro lugar, se indica con --athena-skill-dir o con la
-variable de entorno ATHENA_LAKE_EXPLORER_DIR. El script no asume ninguna ruta de usuario.
+Cliente de datos: el de la skill data-explorer, que vive en la misma carpeta de skills que esta
+(`<skills>/data-explorer`), con su misma configuración (DATA_ENGINE y compañía). Si está en otro
+lugar, se indica con --data-explorer-dir o con la variable de entorno DATA_EXPLORER_DIR. El script no asume ninguna ruta de usuario.
 
 Uso:
     # fechas parseadas del array UNNEST del propio universo:
@@ -22,9 +23,9 @@ Uso:
 
     # parámetros extra para el template (además de fecha_corte):
     python export_matrix.py --recipe receta.sql --dates 2026-06-01 --out <ubicación>/exports/x \
-        --param horizonte=7 --project-name <proyecto>
+        --param horizonte=7
 
-    # ver las queries que correría, sin tocar Athena ni escribir nada:
+    # ver las queries que correría, sin consultar datos ni escribir nada:
     python export_matrix.py --recipe receta.sql --dates 2026-06-01 --param horizonte=7 --dry-run
 
 Reanudable: --skip-existing salta los snapshots cuyo part ya está en --out.
@@ -40,58 +41,58 @@ import sys
 from pathlib import Path
 from types import ModuleType
 
-ATHENA_SKILL = "athena-lake-explorer"
-ATHENA_DIR_ENV = "ATHENA_LAKE_EXPLORER_DIR"
+EXPLORER_SKILL = "data-explorer"
+EXPLORER_DIR_ENV = "DATA_EXPLORER_DIR"
 
 
-class AthenaNotFound(RuntimeError):
+class ExplorerNotFound(RuntimeError):
     pass
 
 
-def athena_skill_candidates(explicit: Path | None) -> list[Path]:
-    """Dónde buscar la skill athena-lake-explorer, en orden de prioridad."""
+def explorer_skill_candidates(explicit: Path | None) -> list[Path]:
+    """Dónde buscar la skill data-explorer, en orden de prioridad."""
     candidates: list[Path] = []
     if explicit is not None:
         candidates.append(explicit)
-    elif os.environ.get(ATHENA_DIR_ENV):
-        candidates.append(Path(os.environ[ATHENA_DIR_ENV]))
+    elif os.environ.get(EXPLORER_DIR_ENV):
+        candidates.append(Path(os.environ[EXPLORER_DIR_ENV]))
     else:
         here = Path(__file__)
         # hermana en la carpeta de skills provisionada, vista por la ruta de instalación y por su destino real
         for script in (here.absolute(), here.resolve()):
-            sibling = script.parents[2] / ATHENA_SKILL
+            sibling = script.parents[2] / EXPLORER_SKILL
             if sibling not in candidates:
                 candidates.append(sibling)
     return candidates
 
 
-def load_athena(explicit: Path | None = None) -> ModuleType:
-    """Carga athena_query de la skill athena-lake-explorer provisionada (no se duplica su cliente)."""
-    candidates = athena_skill_candidates(explicit)
+def load_client(explicit: Path | None = None) -> ModuleType:
+    """Carga data_query de la skill data-explorer provisionada (no se duplica su cliente)."""
+    candidates = explorer_skill_candidates(explicit)
     for skill_dir in candidates:
-        module_path = skill_dir / "assets" / "athena_query.py"
+        module_path = skill_dir / "assets" / "data_query.py"
         if module_path.is_file():
-            spec = importlib.util.spec_from_file_location("athena_query", module_path)
+            spec = importlib.util.spec_from_file_location("data_query", module_path)
             module = importlib.util.module_from_spec(spec)
-            sys.modules["athena_query"] = module
+            sys.modules["data_query"] = module
             spec.loader.exec_module(module)
             return module
     searched = ", ".join(str(c) for c in candidates)
-    raise AthenaNotFound(
-        f"No se encontró la skill {ATHENA_SKILL} (buscada en: {searched}). "
-        f"Provisionala junto a esta skill, o indicá su carpeta con --athena-skill-dir "
-        f"o la variable {ATHENA_DIR_ENV}."
+    raise ExplorerNotFound(
+        f"No se encontró la skill {EXPLORER_SKILL} (buscada en: {searched}). "
+        f"Provisionala junto a esta skill, o indicá su carpeta con --data-explorer-dir "
+        f"o la variable {EXPLORER_DIR_ENV}."
     )
 
 
 def parse_dates_from_sql(path: Path) -> list[str]:
     """Extrae las fecha_corte del array de snapshots del universo.
 
-    Acota al bloque UNNEST(ARRAY[...]) para no agarrar fechas de otros CTE (bordes de partición,
-    filtros). Si no hay UNNEST, cae a todas las DATE 'YYYY-MM-DD' del archivo.
+    Acota al bloque UNNEST(ARRAY[...]) o UNNEST([...]) para no agarrar fechas de otros CTE (bordes
+    de fecha, filtros). Si no hay UNNEST, cae a todas las DATE 'YYYY-MM-DD' del archivo.
     """
     sql = path.read_text(encoding="utf-8")
-    block = re.search(r"UNNEST\(\s*ARRAY\[(.*?)\]\s*\)", sql, flags=re.S)
+    block = re.search(r"UNNEST\(\s*(?:ARRAY\s*)?\[(.*?)\]\s*\)", sql, flags=re.S)
     scope = block.group(1) if block else sql
     dates = re.findall(r"DATE\s+'(\d{4}-\d{2}-\d{2})'", scope)
     if not dates:
@@ -114,9 +115,9 @@ def parse_kv(params: list[str] | None) -> dict[str, str]:
     return kv
 
 
-def render(athena: ModuleType, recipe_sql: str, fecha_corte: str, extra: dict[str, str]) -> str:
-    """Renderiza la receta para un snapshot con el renderer de athena-lake-explorer."""
-    return athena.render_template(recipe_sql, {"fecha_corte": fecha_corte, **extra})
+def render(client: ModuleType, recipe_sql: str, fecha_corte: str, extra: dict[str, str]) -> str:
+    """Renderiza la receta para un snapshot con el renderer de data-explorer."""
+    return client.render_template(recipe_sql, {"fecha_corte": fecha_corte, **extra})
 
 
 def write_part(df, out_dir: Path, fecha: str, fmt: str) -> Path:
@@ -139,36 +140,32 @@ def main() -> None:
     parser.add_argument("--out", type=Path, help="Directorio destino (un part_<fecha> por snapshot). Obligatorio salvo con --dry-run")
     parser.add_argument("--format", choices=["parquet", "csv"], default="parquet", help="Formato de salida (default: parquet)")
     parser.add_argument("--param", action="append", metavar="KEY=VALUE", help="Param extra para el template. Repetible.")
-    parser.add_argument("--project-name", help="PROJECT_NAME para mlops_utils")
     parser.add_argument("--skip-existing", action="store_true", help="Saltar snapshots cuyo part ya existe")
     parser.add_argument(
-        "--athena-skill-dir",
+        "--data-explorer-dir",
         type=Path,
-        help=f"Carpeta de la skill {ATHENA_SKILL} (default: la hermana de esta skill, o ${ATHENA_DIR_ENV})",
+        help=f"Carpeta de la skill {EXPLORER_SKILL} (default: la hermana de esta skill, o ${EXPLORER_DIR_ENV})",
     )
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Renderiza y valida (solo lectura) la query de cada snapshot, la imprime y termina; no consulta Athena ni escribe",
+        help="Renderiza y valida (solo lectura) la query de cada snapshot, la imprime y termina; no consulta datos ni escribe",
     )
     args = parser.parse_args()
     if not args.dry_run and args.out is None:
         parser.error("--out es obligatorio salvo con --dry-run")
 
-    if args.project_name:
-        os.environ["PROJECT_NAME"] = args.project_name
-
     try:
-        athena = load_athena(args.athena_skill_dir)
+        client = load_client(args.data_explorer_dir)
         recipe_sql = args.recipe.read_text(encoding="utf-8")
         dates = [d.strip() for d in args.dates.split(",")] if args.dates else parse_dates_from_sql(args.dates_from)
         extra = parse_kv(args.param)
 
         if args.dry_run:
             for fecha in dates:
-                sql = athena.validate_read_only(render(athena, recipe_sql, fecha, extra))
+                sql = client.validate_read_only(render(client, recipe_sql, fecha, extra))
                 print(f"-- fecha_corte = {fecha}\n{sql.rstrip()}\n")
-            print(f"-- dry-run: {len(dates)} snapshots renderizados y validados; no se consultó Athena", file=sys.stderr)
+            print(f"-- dry-run: {len(dates)} snapshots renderizados y validados; no se consultaron datos", file=sys.stderr)
             return
 
         print(f"Receta: {args.recipe.name} | {len(dates)} snapshots | formato {args.format} → {args.out}/")
@@ -180,11 +177,11 @@ def main() -> None:
                 print(f"  [{i}/{len(dates)}] {fecha}: ya existe, saltado")
                 continue
             print(f"  [{i}/{len(dates)}] {fecha}: corriendo...", flush=True)
-            df = athena.query(render(athena, recipe_sql, fecha, extra))
+            df = client.query(render(client, recipe_sql, fecha, extra))
             dest = write_part(df, args.out, fecha, args.format)
             total += len(df)
             print(f"      {len(df):,} filas → {dest.name}")
-    except (AthenaNotFound, ValueError, RuntimeError) as exc:
+    except (ExplorerNotFound, ValueError, RuntimeError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         sys.exit(2)
 

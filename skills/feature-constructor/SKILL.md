@@ -2,12 +2,11 @@
 name: feature-constructor
 description: >
   Build and audit prioritized features from a closed FEATURE_HANDOFF.md. Use when the user wants to
-  translate a feature handoff into executable read-only Athena SQL joined to a supplied universe,
-  validate whether each feature is fabricable, reuse literal SageMaker Feature Store features, or
+  translate a feature handoff into executable read-only SQL joined to a supplied universe, validate
+  whether each feature is fabricable, reuse existing features literally, or
   produce a reproducible HTML health, redundancy, and distribution report. Target-free in the
   features stage; feature-target leakage and target-split views only with a supplied target. Delegates
-  Feature Store grounding to feature-store-explorer and every Athena operation to
-  athena-lake-explorer.
+  every data operation to data-explorer.
 ---
 
 # Feature Constructor
@@ -42,17 +41,15 @@ invoca con evidencia estructural. Al empezar decí en una línea qué modo corre
 | Trabajo | Responsable |
 |---|---|
 | Interpretar el handoff, autorar SQL, decidir fabricabilidad y producir el reporte | **feature-constructor** |
-| Confirmar una feature publicada, su Feature Group, columna, PK y temporalidad | **feature-store-explorer** |
-| Toda operación Athena: metadata, scouting, queries, muestras, métricas y ejecución final | **athena-lake-explorer** |
+| Toda operación sobre datos: metadata, scouting, queries, muestras, métricas, ejecución final y confirmación de features existentes | **data-explorer** |
 
-Regla dura: no uses clientes, CLI, cache ni scripts de Athena desde este skill. Activá
-**athena-lake-explorer** y pedile QUICK para una comprobación cerrada o INVESTIGATION para trabajo
+Regla dura: no uses clientes, CLI ni scripts de datos propios desde este skill. Activá
+**data-explorer** y pedile QUICK para una comprobación cerrada o INVESTIGATION para trabajo
 reproducible. Dale siempre pregunta, evidencia conocida, alcance, checks, condiciones de parada,
-restricciones read-only y, para INVESTIGATION, un `output_dir` bajo `<ubicación>/athena/`.
+restricciones read-only y, para INVESTIGATION, un `output_dir` bajo `<ubicación>/data-explorer/`.
 
-Una feature declarada como reutilización se confirma primero con **feature-store-explorer** mediante
-una búsqueda dirigida al Feature Group y columna del handoff. El acceso SQL a su offline store y
-toda validación posterior siguen perteneciendo a **athena-lake-explorer**.
+Una feature declarada como reutilización se confirma con **data-explorer** mediante una búsqueda
+dirigida a la fuente y la columna del handoff (un dataset previo, un feature store del proyecto).
 
 ## 0. Contratar la ejecución
 
@@ -74,7 +71,7 @@ Estos parámetros hacen ejecutable el trabajo, pero nunca agregan features. Conf
 de ejemplo antes de usarlo.
 
 Para cada sección del handoff registrá nombre, definición funcional, grano, fuentes, columnas,
-joins, filtros, temporalidad, evidencia, tipo de origen (`lake` o `feature_store`) y pendientes. Un
+joins, filtros, temporalidad, evidencia, tipo de origen (`fuente` o `existente`) y pendientes. Un
 pendiente explícito produce `HANDOFF INCOMPLETO` para esa feature; no intentes resolverlo y continuá
 con las demás.
 
@@ -86,16 +83,15 @@ es supervisado) están confirmados antes de consultar datos.
 
 ## 1. Verificar mecánica y fuentes
 
-Para cada feature `ready`, pasá por el mechanical gate de **athena-lake-explorer**: objetos exactos,
-columnas y tipos, grano, particiones, cutoff/rango, joins observados y viabilidad de una sola
+Para cada feature `ready`, pasá por el mechanical gate de **data-explorer**: fuentes exactas,
+columnas y tipos, grano, columna de fecha, cutoff/rango, joins observados y viabilidad de una sola
 sentencia read-only. Pedí solo la evidencia necesaria y reutilizá evidencia vigente del handoff.
 
-Para una reutilización de Feature Store:
+Para una reutilización de una feature existente:
 
-1. invocá **feature-store-explorer** con Feature Group, columna, grano y referencia del handoff;
-2. exigí confirmación de existencia, PK, temporalidad, población y disponibilidad offline;
-3. pedí a **athena-lake-explorer** que confirme la tabla offline y su mecánica;
-4. conservá la columna publicada literalmente: solo se permiten casts de claves/fechas y alias
+1. pedí a **data-explorer** la fuente, la columna, el grano y la referencia del handoff;
+2. exigí confirmación de existencia, clave, temporalidad y población;
+3. conservá la columna publicada literalmente: solo se permiten casts de claves/fechas y alias
    trazables, nunca una transformación del valor.
 
 Una ambigüedad semántica no se resuelve desde patrones de datos. Si contradice un handoff declarado
@@ -103,9 +99,9 @@ completo, marcá el blocker y pedí decisión; no sustituyas la feature.
 
 ### Completion criterion
 
-Cada feature no bloqueada tiene fuentes, columnas, joins, grano, particiones y temporalidad
-confirmados live. Cada reutilización agrega Feature Group, columna original, PK, tabla offline y
-regla as-of verificadas. Toda imposibilidad mecánica queda documentada por feature.
+Cada feature no bloqueada tiene fuentes, columnas, joins, grano, columna de fecha y temporalidad
+confirmados live. Cada reutilización agrega fuente, columna original, clave y regla as-of
+verificadas. Toda imposibilidad mecánica queda documentada por feature.
 
 ## 2. Traducir a SQL
 
@@ -121,9 +117,9 @@ Cada SQL:
   lee;
 - usa únicamente datos de días anteriores: `source_date < reference_date`;
 - aplica exactamente definición, filtros, ventana y nombres del handoff;
-- es una sola sentencia Athena read-only y no crea ni materializa objetos.
+- es una sola sentencia read-only y no crea ni materializa objetos.
 
-Pedí a **athena-lake-explorer** que ejecute y valide cada candidato. Si la query falla por un defecto
+Pedí a **data-explorer** que ejecute y valide cada candidato. Si la query falla por un defecto
 corregible, arreglala y volvé a validarla antes del veredicto. No cambies la definición funcional
 para conseguir una ejecución exitosa.
 
@@ -135,7 +131,7 @@ columna esperada sin proyectar el target.
 
 ## 3. Decidir fabricabilidad
 
-Calculá sobre todo el universo del período, vía **athena-lake-explorer**, al menos: filas del
+Calculá sobre todo el universo del período, vía **data-explorer**, al menos: filas del
 universo y output, duplicados del grano, nulos, infinitos, denominadores cero, fuera de rango cuando
 el handoff declare límites y cardinalidad. Persistí una fila por feature en
 `<ubicación>/data/health_metrics.csv` con el contrato de
@@ -143,8 +139,8 @@ el handoff declare límites y cardinalidad. Persistí una fila por feature en
 
 Estados finales:
 
-- `CONSTRUIDA`: fuente lake, query ejecutable y fabricable;
-- `REUTILIZADA`: columna literal del Feature Store, ejecutable y fabricable;
+- `CONSTRUIDA`: calculada desde una fuente, query ejecutable y fabricable;
+- `REUTILIZADA`: columna literal de una feature existente, ejecutable y fabricable;
 - `NO FABRICABLE`: ejecución imposible, cero filas, grano no preservable, duplicados no corregibles,
   temporalidad irrealizable, columna ausente o `null_rate >= 0.80`;
 - `HANDOFF INCOMPLETO`: la sección tenía cualquier pendiente explícito.
@@ -167,7 +163,7 @@ Generá `<ubicación>/sql/approved/report_dataset.sql` como query técnica separ
 mismo universo, seleccionar el target solo en modo supervisado y unir todas las features
 `CONSTRUIDA` y `REUTILIZADA` por el grano, sin reimplementar sus fórmulas.
 
-Pedí a **athena-lake-explorer** que valide y ejecute esa query. Las métricas de salud permanecen
+Pedí a **data-explorer** que valide y ejecute esa query. Las métricas de salud permanecen
 calculadas sobre el universo completo; el dataset para gráficos usa una muestra común,
 determinista y configurable, con máximo default de 150.000 filas. Persistilo como
 `<ubicación>/data/report_dataset.parquet`, con claves (y target en modo supervisado). Registrá
@@ -218,12 +214,12 @@ Dejá esta estructura mínima:
 ├── sql/{approved,candidates}/
 ├── data/
 ├── figures/
-├── athena/
+├── data-explorer/
 ├── audit_features.py
 └── feature_report.html
 ```
 
-`FEATURE_CONSTRUCTION.md` vincula handoff, universo, período, fuentes, SQL, evidencia Athena,
+`FEATURE_CONSTRUCTION.md` vincula handoff, universo, período, fuentes, SQL, evidencia de data-explorer,
 veredictos, alertas y limitaciones. Entregá al usuario las rutas del HTML, SQL aprobados y datasets,
 más blockers concretos, con la evidencia y su interpretación. Registrar el resultado y decidir
 qué sigue son de MLLC y del Data Scientist. No presentes una ejecución parcial como completa.
@@ -235,7 +231,7 @@ qué sigue son de MLLC y del Data Scientist. No presentes una ejecución parcial
   calendario anterior a la referencia.
 - **Sin target en `features`:** el modo lo fija la etapa, no el pedido.
 - **Read-only:** el producto es SQL `SELECT`/CTE ejecutable, no objetos creados ni despliegues.
-- **Delegación estricta:** toda mecánica Athena pertenece a athena-lake-explorer.
+- **Delegación estricta:** toda mecánica sobre datos pertenece a data-explorer.
 - **Evidencia separada:** fabricabilidad decide estados; salud estadística y asociaciones producen
   alertas descriptivas.
 - **Reproducibilidad:** persistí SQL, manifest, muestra, métricas, matrices, figuras, script y HTML.

@@ -1,8 +1,8 @@
 # Contrato del reporte reproducible
 
 Leé esta referencia antes de crear el manifest, preparar datos o ejecutar el auditor. El script
-[`../scripts/audit_features.py`](../scripts/audit_features.py) no consulta Athena: solo procesa los
-artefactos locales que **athena-lake-explorer** dejó validados.
+[`../scripts/audit_features.py`](../scripts/audit_features.py) no consulta datos: solo procesa los
+artefactos locales que **data-explorer** dejó validados.
 
 ## Estructura
 
@@ -21,7 +21,7 @@ artefactos locales que **athena-lake-explorer** dejó validados.
 │   ├── spearman_correlations.csv
 │   └── verdicts.csv
 ├── figures/
-├── athena/
+├── data-explorer/
 ├── audit_features.py
 └── feature_report.html
 ```

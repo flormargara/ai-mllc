@@ -1,12 +1,10 @@
 # Assembly — el contrato de la receta
 
 Cargá este archivo cuando vayas a escribir la receta (§1) o correrla a escala (§3). Cubre el join
-spine + bloques, el des-hardcodeo contra la fuente de verdad, la poda de particiones, y el loop por
+spine + bloques, el des-hardcodeo contra la fuente de verdad, la poda por fecha, y el loop por
 snapshot. La receta y el generador que la emite van en la ubicación de artefactos del contexto.
 
-Infra Athena (setup de notebook, `query` / `query_from_file`, schema cache, CLI): reutilizá
-[reference/infrastructure.md de athena-lake-explorer](../../athena-lake-explorer/reference/infrastructure.md) —
-no la dupliques.
+Acceso a datos (`query` / `query_from_file`, CLI, motores): es de **data-explorer**; no lo dupliques.
 
 ---
 
@@ -76,7 +74,7 @@ pivot += (
 )
 ```
 
-Lo mismo con las fechas: la lista de snapshots y los bordes de partición se derivan del universo, no
+Lo mismo con las fechas: la lista de snapshots y los bordes de fecha se derivan del universo, no
 se repiten como literales. Si el universo ya define el array de `fecha_corte`, leelo de ahí; el runner
 (abajo) los parsea del propio SQL.
 
@@ -85,19 +83,20 @@ factorizado.
 
 ---
 
-## Poda de particiones — costo del loop por snapshot
+## Poda por fecha — costo del loop por snapshot
 
 Correr la receta por snapshot (§3) escanea el historial de pagos una vez por `fecha_corte`. Si el
-`WHERE` de partición no tiene borde superior, cada corrida escanea **todo** el historial — con 27
+`WHERE` de fecha no tiene borde superior, cada corrida escanea **todo** el historial — con 27
 snapshots son 27 escaneos completos.
 
 Atá el borde superior a `fecha_corte`: una feature as-of nunca mira más allá del corte, así que no
-hace falta escanear particiones posteriores.
+hace falta leer datos posteriores. En una fuente particionada por fecha (parquet por mes, una tabla
+particionada) el filtro además evita leer las particiones de más.
 
 ```sql
 -- en el CTE de pagos de cada bloque / receta:
-WHERE partition_date >= '<piloto>'              -- borde inferior: inicio del historial
-  AND partition_date <= DATE '{{ fecha_corte }}' -- borde superior: nunca after del corte (as-of)
+WHERE fecha_pago >= DATE '<piloto>'            -- borde inferior: inicio del historial
+  AND fecha_pago <= DATE '{{ fecha_corte }}'   -- borde superior: nunca después del corte (as-of)
   AND status = 'CONFIRMED'
 ```
 
@@ -110,8 +109,8 @@ del piloto. Decidilo por bloque, no global.
 
 ## El loop por snapshot — `scripts/export_matrix.py`
 
-Athena falla con `resource exhausted` si le pedís todos los snapshots de un train grande de una. El
-runner corre **una query por `fecha_corte`**, inyectando la fecha como param Jinja, y concatena.
+Una fuente grande puede fallar o tardar demasiado si le pedís todos los snapshots de un train de una.
+El runner corre **una query por `fecha_corte`**, inyectando la fecha como param Jinja, y concatena.
 
 ```bash
 # SKILL_DIR: la carpeta instalada de esta skill.
@@ -130,19 +129,18 @@ python "$SKILL_DIR/scripts/export_matrix.py" \
     --out <ubicación>/exports/val \
     --format parquet
 
-# ver las queries sin consultar Athena ni escribir (renderiza y valida solo lectura):
+# ver las queries sin consultar datos ni escribir (renderiza y valida solo lectura):
 python "$SKILL_DIR/scripts/export_matrix.py" --recipe <receta_train>.sql \
     --dates-from <universo_train>.sql --dry-run
 ```
 
 El runner escribe un archivo por snapshot (`part_<fecha>.parquet`) bajo `--out/` — un dataset
 particionado que el modelado levanta con `pd.read_parquet("<ubicación>/exports/train/")` de una. Ver
-el `--help` del script para todos los flags (`--param`, `--project-name`, `--format csv`,
-`--skip-existing`).
+el `--help` del script para todos los flags (`--param`, `--format csv`, `--skip-existing`).
 
-**Cliente Athena.** El script carga el cliente de **athena-lake-explorer**, la skill hermana en la
-carpeta de skills provisionada. Si vive en otra carpeta, indicala con `--athena-skill-dir` o con la
-variable `ATHENA_LAKE_EXPLORER_DIR`. Si no la encuentra, termina con un error que lo dice.
+**Cliente de datos.** El script carga el cliente de **data-explorer**, la skill hermana en la carpeta
+de skills provisionada, con su misma configuración. Si vive en otra carpeta, indicala con
+`--data-explorer-dir` o con la variable `DATA_EXPLORER_DIR`. Si no la encuentra, termina con un error que lo dice.
 
 **La receta lleva `{{ fecha_corte }}` como param del spine**, igual que el universo de predicción ya
 lo tiene para scoring. El runner es agnóstico al proyecto: recibe cualquier receta con ese param.

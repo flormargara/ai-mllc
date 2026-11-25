@@ -31,12 +31,16 @@ def test_read_sql_preserves_positional_and_file_contract(tmp_path: Path) -> None
 
 def _context() -> dict[str, object]:
     return {
-        "ENV": "development",
-        "PROJECT_NAME": "consultas_athena",
-        "ATHENA_CATALOG": "AwsDataCatalog",
+        "DATA_ENGINE": "duckdb",
+        "DATA_DUCKDB_PATH": None,
+        "DATA_SETUP_SQL": None,
         "ready": True,
         "errors": [],
     }
+
+
+def _no_sources(search=None):
+    raise AssertionError("list_sources should not run")
 
 
 def test_main_renders_executes_and_prints_json(
@@ -52,7 +56,7 @@ def test_main_renders_executes_and_prints_json(
         executed.append(sql)
         return pd.DataFrame([{"answer": 1}])
 
-    monkeypatch.setattr(query_cli, "_load_client", lambda: (run, render, _context))
+    monkeypatch.setattr(query_cli, "_load_client", lambda: (run, render, _context, _no_sources))
     monkeypatch.setattr(
         sys,
         "argv",
@@ -78,26 +82,40 @@ def test_show_context_never_executes_query(
     monkeypatch.setattr(
         query_cli,
         "_load_client",
-        lambda: (executed.append, lambda sql, params: sql, _context),
+        lambda: (executed.append, lambda sql, params: sql, _context, _no_sources),
     )
     monkeypatch.setattr(sys, "argv", ["query_cli.py", "--show-context"])
 
     assert query_cli.main() == 0
     output = capsys.readouterr().out
-    assert '"ENV": "development"' in output
+    assert '"DATA_ENGINE": "duckdb"' in output
     assert '"ready": true' in output
     assert executed == []
 
 
-def test_parser_no_longer_exposes_workgroup_env_or_project_name_overrides() -> None:
-    """Overrides were removed: mlops_utils_package owns workgroup resolution end to end."""
-    parser = query_cli.build_parser()
+def test_list_sources_runs_the_listing_with_its_search(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    searched: list[object] = []
+
+    def listing(search=None):
+        searched.append(search)
+        return pd.DataFrame([{"table_name": "orders", "column_name": "amount"}])
+
+    monkeypatch.setattr(
+        query_cli, "_load_client", lambda: (lambda sql: None, lambda sql, params: sql, _context, listing)
+    )
+    monkeypatch.setattr(sys, "argv", ["query_cli.py", "--list-sources", "--search", "ord"])
+
+    assert query_cli.main() == 0
+    assert searched == ["ord"]
+    assert "orders" in capsys.readouterr().out
+
+
+def test_search_requires_list_sources(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "argv", ["query_cli.py", "SELECT 1", "--search", "x"])
     with pytest.raises(SystemExit):
-        parser.parse_args(["--workgroup", "explicit-workgroup"])
-    with pytest.raises(SystemExit):
-        parser.parse_args(["--env", "production"])
-    with pytest.raises(SystemExit):
-        parser.parse_args(["--project-name", "custom-project"])
+        query_cli.main()
 
 
 def test_main_truncates_printed_rows(
@@ -107,7 +125,7 @@ def test_main_truncates_printed_rows(
     monkeypatch.setattr(
         query_cli,
         "_load_client",
-        lambda: (lambda sql: frame, lambda sql, params: sql, _context),
+        lambda: (lambda sql: frame, lambda sql, params: sql, _context, _no_sources),
     )
     monkeypatch.setattr(
         sys,
@@ -136,7 +154,7 @@ def test_machine_output_refuses_implicit_truncation(
     monkeypatch.setattr(
         query_cli,
         "_load_client",
-        lambda: (lambda sql: frame, lambda sql, params: sql, _context),
+        lambda: (lambda sql: frame, lambda sql, params: sql, _context, _no_sources),
     )
     monkeypatch.setattr(
         sys,
@@ -158,7 +176,7 @@ def test_csv_output_also_refuses_implicit_truncation(
     monkeypatch.setattr(
         query_cli,
         "_load_client",
-        lambda: (lambda sql: frame, lambda sql, params: sql, _context),
+        lambda: (lambda sql: frame, lambda sql, params: sql, _context, _no_sources),
     )
     monkeypatch.setattr(
         sys,

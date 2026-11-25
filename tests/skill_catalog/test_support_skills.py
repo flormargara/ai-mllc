@@ -15,15 +15,15 @@ from catalog_lint import VERBATIM_SKILLS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CATALOG = REPO_ROOT / "skills"
-HARNESSES = ("kiro", "cursor", "copilot")
+HARNESSES = ("kiro", "cursor", "copilot", "claude")
 
 SUPPORT_SKILLS = (
     "s3-persistence-explorer",
-    "feature-store-explorer",
+    "data-explorer",
     "feature-builder",
     "feature-constructor",
 )
-ADOPTED = ("feature-store-explorer", "feature-builder", "feature-constructor")
+ADOPTED = ("data-explorer", "feature-builder", "feature-constructor")
 DROPPED = "jupyter-notebook"
 
 UPSTREAM_DIR = Path(
@@ -97,6 +97,7 @@ def test_feature_constructor_supports_the_features_stage():
 def test_reference_bindings_match_across_harnesses_except_deploy_in_copilot():
     reference = bindings_of("kiro")
     assert bindings_of("cursor") == reference
+    assert bindings_of("claude") == reference
     assert bindings_of("copilot") == {k: v for k, v in reference.items() if k != "deploy"}
 
 

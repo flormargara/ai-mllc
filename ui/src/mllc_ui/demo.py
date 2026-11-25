@@ -235,7 +235,7 @@ def build_demo_project(destination: Path | str) -> Path:
             "limitations": ["Las bajas de 2022 no tienen motivo registrado."],
         },
         depends_on=(intake,),
-        artifact_refs=(_ref(fuentes, "Fuentes de datos", "athena-lake-explorer"),),
+        artifact_refs=(_ref(fuentes, "Fuentes de datos", "data-explorer"),),
     )
     s.decide(understand, "aceptar")
 
@@ -276,7 +276,7 @@ def build_demo_project(destination: Path | str) -> Path:
         },
         depends_on=(observe,),
         artifact_refs=(
-            _ref(importancia, "Importancia de las features", "athena-feature-engineer", "evidencia"),
+            _ref(importancia, "Importancia de las features", "feature-engineer", "evidencia"),
             _ref(f"{art}/features/correlaciones.md", "Correlaciones con el target", "notebook-report"),
         ),
     )

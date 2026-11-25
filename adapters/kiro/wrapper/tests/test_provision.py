@@ -45,15 +45,15 @@ def _make_skill(source: Path, name: str, body: str = "# skill\n") -> None:
 def test_skills_are_materialized_into_the_kiro_native_location(tmp_path: Path) -> None:
     source = tmp_path / "src-skills"
     _make_skill(source, "mllc-operations")
-    _make_skill(source, "athena-lake-explorer")
+    _make_skill(source, "data-explorer")
     target = tmp_path / "project"
 
     provisioned = provision_skills(source, target)
 
-    assert provisioned == ["athena-lake-explorer", "mllc-operations"]
+    assert provisioned == ["data-explorer", "mllc-operations"]
     for name in provisioned:
         assert (target / KIRO_SKILLS_DIR / name / "SKILL.md").is_file()
-    assert provisioned_skills(target) == ["athena-lake-explorer", "mllc-operations"]
+    assert provisioned_skills(target) == ["data-explorer", "mllc-operations"]
 
 
 def test_a_folder_without_a_manifest_is_not_a_skill(tmp_path: Path) -> None:
@@ -119,16 +119,16 @@ def test_the_adapter_ships_provisionable_skills_and_bindings() -> None:
 
 
 def test_adapted_bindings_are_provisionable_under_their_declared_name() -> None:
-    # athena-lake-explorer (support, nuclear for understand/EDA) and
-    # athena-feature-engineer (nuclear for features) are adapted copies of
-    # skills from an external catalog. Each one's directory name must match
+    # data-explorer (nuclear for understand/EDA, support elsewhere) and
+    # feature-engineer (nuclear for features) are adapted copies of skills
+    # from an external catalog. Each one's directory name must match
     # the name its own SKILL.md frontmatter declares and the name
     # bindings.json expects, so provisioning and the binding configuration
     # resolve to the same skill.
     kiro_dir = Path(__file__).resolve().parents[2]
     bindings = json.loads((kiro_dir / "bindings.json").read_text(encoding="utf-8"))
 
-    for name in ("athena-lake-explorer", "athena-feature-engineer"):
+    for name in ("data-explorer", "feature-engineer"):
         skill_md = SHARED_SKILLS / name / "SKILL.md"
         assert skill_md.is_file(), f"expected a provisionable skill at {skill_md}"
         assert f"name: {name}" in skill_md.read_text(encoding="utf-8")
@@ -138,8 +138,8 @@ def test_adapted_bindings_are_provisionable_under_their_declared_name() -> None:
         for entry in bindings["bindings"].values()
         for skill in [entry["nuclear"], *entry["support"]]
     }
-    assert "athena-lake-explorer" in bound_skills
-    assert "athena-feature-engineer" in bound_skills
+    assert "data-explorer" in bound_skills
+    assert "feature-engineer" in bound_skills
 
 
 def test_intake_nuclear_skill_is_provisionable_under_its_declared_name() -> None:

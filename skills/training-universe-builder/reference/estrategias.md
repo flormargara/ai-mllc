@@ -17,7 +17,7 @@ Todo skeleton de abajo compone dos CTEs sobre este patrón:
 WITH elegibles AS (
 	SELECT <id_entidad>
 	FROM <schema>.<tabla_poblacion>
-	WHERE fecha_alta <= DATE('{{ fecha_corte }}')
+	WHERE fecha_alta <= DATE '{{ fecha_corte }}'
 	  -- + cualquier otro filtro de elegibilidad que valga IGUAL en train/val/predicción
 ),
 target AS (
@@ -25,13 +25,13 @@ target AS (
 		<id_entidad>,
 		MAX(CASE WHEN <condicion_evento> THEN 1 ELSE 0 END) AS target  -- binario; ajustar agregación si es continuo/conteo
 	FROM <schema>.<tabla_evento>
-	WHERE fecha_evento > DATE('{{ fecha_corte }}')
-	  AND fecha_evento <= DATE_ADD('day', {{ horizonte_dias }}, DATE('{{ fecha_corte }}'))
+	WHERE fecha_evento > DATE '{{ fecha_corte }}'
+	  AND fecha_evento <= DATE '{{ fecha_corte }}' + INTERVAL {{ horizonte_dias }} DAY
 	GROUP BY <id_entidad>
 )
 SELECT
 	e.<id_entidad>,
-	DATE('{{ fecha_corte }}') AS fecha_corte,
+	DATE '{{ fecha_corte }}' AS fecha_corte,
 	COALESCE(t.target, 0) AS target
 FROM elegibles e
 LEFT JOIN target t ON t.<id_entidad> = e.<id_entidad>

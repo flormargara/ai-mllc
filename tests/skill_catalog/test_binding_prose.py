@@ -87,7 +87,7 @@ def test_the_glossary_lists_the_support_skills_the_bindings_name():
     assert line, "CONTEXT.md has no line listing the support skills of the cycle"
     named = set(SKILL_TOKEN.findall(line))
     support = {s for entry in bindings_of("kiro").values() for s in entry["support"]}
-    assert support - {"athena-lake-explorer"} <= named, sorted(support - named)
+    assert support <= named, sorted(support - named)
     assert "jupyter-notebook" not in named
 
 

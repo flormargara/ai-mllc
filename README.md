@@ -143,15 +143,17 @@ debería contener y cómo construirlo.
 
 ```markdown
 ## Context
-Riesgo crediticio retail. Lake en Athena (schema `risk`). El Data Scientist
-conduce; el agente ejecuta. Fechas de corte mensuales.
+Riesgo crediticio retail. Datos entregados por el cliente como parquet en
+`data/raw/`. El Data Scientist conduce; el agente ejecuta. Fechas de corte mensuales.
 
 ## Cross-cutting restrictions
 Prohibido usar variables de origen étnico, género o religión como features.
-Nunca mover datos fuera de la cuenta analítica.
+Nunca copiar datos fuera de la carpeta del proyecto.
+Fuentes excluidas: `data/raw/scores_vigentes/` (salidas de modelos, no son fuente de features).
 
 ## Tooling
-Athena workgroup `analytics-ro` (solo lectura). Notebooks en SageMaker.
+data-explorer con DuckDB (default). `DATA_SETUP_SQL=sql/views.sql` nombra los
+parquet como vistas (`solicitudes`, `pagos`, `clientes`).
 ```
 
 ### Bindings — `.kiro/mllc-bindings.json`

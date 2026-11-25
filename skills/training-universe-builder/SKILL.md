@@ -58,7 +58,7 @@ verdad transaccional, filtros de elegibilidad, grano, granularidad por defecto):
 usuario para confirmar, no arranques de cero.
 
 Si MLLC no tiene evidencia de `understand`, no hay exploración todavía. Decíselo al usuario y
-proponé hacer ese scouting primero con **athena-lake-explorer**; no arranques el interrogatorio
+proponé hacer ese scouting primero con **data-explorer**; no arranques el interrogatorio
 de §1 sobre una tabla que nadie exploró.
 
 ### Completion criterion
@@ -136,10 +136,8 @@ concretas.
 
 ## 4. Build — queries del universo
 
-Infra Athena (setup notebook, CLI, schema cache): reutilizá
-[reference/infrastructure.md de athena-lake-explorer](../athena-lake-explorer/reference/infrastructure.md)
-— no la dupliques. Si delegás consultas a **athena-lake-explorer**, pasale tal cual la
-ubicación de la etapa que trae el contexto.
+Acceso a datos (CLI, motores, configuración): es de **data-explorer**; no lo dupliques. Si delegás
+consultas a **data-explorer**, pasale tal cual la ubicación de la etapa que trae el contexto.
 
 Escribí los archivos bajo la ubicación de la etapa que el contexto entrega
 (`artifact_location.stage_dir`); los archivos temporales y las pruebas intermedias van a

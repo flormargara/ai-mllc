@@ -34,8 +34,8 @@ formulario: preguntá una pieza a la vez, en orden, y confirmá cada respuesta a
 completes una pieza con un supuesto "razonable" tuyo; si el usuario responde vago, traducilo a una
 propuesta concreta y devolvésela para confirmar.
 
-Toda operación Athena que no sea el loop del script (conteos, sumas de target, cobertura) pasa por
-**athena-lake-explorer**: pedile QUICK para una comprobación cerrada, con la pregunta, el SQL y el
+Toda consulta que no sea el loop del script (conteos, sumas de target, cobertura) pasa por
+**data-explorer**: pedile QUICK para una comprobación cerrada, con la pregunta, el SQL y el
 alcance read-only.
 
 ---
@@ -93,19 +93,19 @@ Producís **una** receta que une el spine del universo con cada bloque por el gr
 `fecha_corte`, y emite `<entidad>, fecha_corte, <target...>, <features...>`. El spine es un parámetro
 (`{{ universo }}`): train, val y scoring corren la misma receta cambiando solo qué SQL de universo la
 alimenta. Cargá [reference/assembly.md](reference/assembly.md) para el contrato de join, el
-des-hardcodeo y la poda de particiones antes de escribir SQL.
+des-hardcodeo y la poda por fecha antes de escribir SQL.
 
 Tres cosas que la receta hace bien de entrada:
 
 - **Des-hardcodear contra la fuente de verdad.** Las columnas de target se generan desde el mapa
-  (§0.2), no se tipean a mano en varios lugares; las fechas de snapshot y los bordes de partición se
+  (§0.2), no se tipean a mano en varios lugares; las fechas de snapshot y los bordes de fecha se
   derivan del universo, no son literales repetidos. Ver reference.
 - **Un bloque, un CTE, unidos por el grano.** La receta une los bloques por `(entidad, fecha_corte)` sin
   explotar filas ni perder el conteo del universo.
-- **Podar particiones por `fecha_corte`.** Correr la receta por snapshot escanea historial completo N
+- **Acotar el historial por `fecha_corte`.** Correr la receta por snapshot escanea historial completo N
   veces si no se acota — la receta lleva el borde superior atado a `fecha_corte`. Ver reference.
 
-Antes de gastar Athena, corré el script con `--dry-run`: renderiza y valida (solo lectura) la query de
+Antes de consultar a escala, corré el script con `--dry-run`: renderiza y valida (solo lectura) la query de
 cada snapshot sin consultar nada (ver §3 para el comando).
 
 ### Completion criterion
@@ -137,11 +137,11 @@ sampling, escrita en la receta y en el contrato del dataset (§5). Val/scoring q
 
 ## 3. Correr a escala — el loop por snapshot
 
-Athena no aguanta todos los snapshots de un train grande en una sola corrida (resource exhausted):
-corré **una query por `fecha_corte`** y concatená. `scripts/export_matrix.py` hace este loop genérico y
-usa el cliente de **athena-lake-explorer** provisionado junto a esta skill (si está en otra carpeta,
-`--athena-skill-dir` o `ATHENA_LAKE_EXPLORER_DIR`). Antes de la primera corrida cumplí el preflight de
-athena-lake-explorer (su `ENV`). `SKILL_DIR` es la carpeta instalada de esta skill:
+Una fuente grande puede no resolver todos los snapshots de un train en una sola consulta: corré **una
+query por `fecha_corte`** y concatená. `scripts/export_matrix.py` hace este loop genérico y usa el
+cliente de **data-explorer** provisionado junto a esta skill (si está en otra carpeta,
+`--data-explorer-dir` o `DATA_EXPLORER_DIR`), con su misma configuración. Antes de la primera corrida
+cumplí el preflight de data-explorer (`query_cli.py --show-context`). `SKILL_DIR` es la carpeta instalada de esta skill:
 
 ```bash
 python "$SKILL_DIR/scripts/export_matrix.py" --recipe <receta.sql> --dates-from <universo.sql> \

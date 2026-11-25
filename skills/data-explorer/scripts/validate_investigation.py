@@ -1,4 +1,4 @@
-"""Validate durable artifacts produced by athena-lake-explorer.
+"""Validate durable artifacts produced by data-explorer.
 
 The validator reads a declarative evidence ledger. It never executes files from
 the investigation directory.
@@ -333,11 +333,17 @@ def _normalize_visible(text: str) -> str:
     """Collapse whitespace and strip digit-group separators for comparison.
 
     The rendered value never carries thousands separators, but readable prose
-    does ("1,736,236" vs "1736236"). Normalizing both sides lets the report keep
-    natural formatting instead of being distorted to satisfy a literal match.
+    does ("1,736,236", "1.736.236", "1 736 236" vs "1736236"). Normalizing both
+    sides lets the report keep natural formatting instead of being distorted to
+    satisfy a literal match. A dot counts as a separator only before an exact
+    three-digit group, so "0.5" stays a decimal.
     """
-    collapsed = re.sub(r"\s+", " ", text).strip()
-    return re.sub(r"(?<=\d)[,\u00a0\u202f\u2009](?=\d)", "", collapsed)
+    collapsed = re.sub(r"(?<=\d)[\u00a0\u202f\u2009](?=\d)", "", text)
+    collapsed = re.sub(r"\s+", " ", collapsed).strip()
+    collapsed = re.sub(r"(?<=\d)\.(?=\d{3}(?!\d))", "", collapsed)
+    collapsed = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", collapsed)
+    # A remaining digit-comma-digit is a Spanish decimal comma ("12,5 %").
+    return re.sub(r"(?<=\d),(?=\d)", ".", collapsed)
 
 
 def _render_statement(template: str, actual: Any) -> str:
@@ -523,15 +529,52 @@ def validate_investigation(root: Path) -> list[str]:
     return errors
 
 
+def questions_without_figure(report_text: str) -> list[str]:
+    """Return the titles of report questions that have a reading but no embedded figure.
+
+    A question is a top-level (``#`` or ``##``) section containing a ``### Reading``
+    or ``### Lectura``. This is advisory: a one-number answer may need no figure,
+    so the result is printed as a warning and never fails validation.
+    """
+    sections: list[dict[str, Any]] = []
+    pending_heading: int | None = None
+    for token in _MARKDOWN.parse(report_text):
+        if token.type == "heading_open":
+            pending_heading = int(token.tag[1:])
+            continue
+        if token.type != "inline":
+            continue
+        if pending_heading is not None:
+            level, pending_heading = pending_heading, None
+            title = token.content.strip()
+            if level <= 2:
+                sections.append({"title": title, "reading": False, "image": False})
+            elif level == 3 and title.casefold() in {"reading", "lectura"} and sections:
+                sections[-1]["reading"] = True
+            continue
+        if sections and any(child.type == "image" for child in token.children or []):
+            sections[-1]["image"] = True
+    return [s["title"] for s in sections if s["reading"] and not s["image"]]
+
+
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Valida artefactos de una investigación Athena.")
+    parser = argparse.ArgumentParser(description="Valida artefactos de una investigación de datos.")
     parser.add_argument("output_dir", type=Path)
     return parser
 
 
 def main() -> int:
     args = build_parser().parse_args()
-    errors = validate_investigation(args.output_dir.expanduser().resolve())
+    root = args.output_dir.expanduser().resolve()
+    errors = validate_investigation(root)
+    report = root / "REPORT.md"
+    if report.is_file():
+        for title in questions_without_figure(report.read_text(encoding="utf-8")):
+            print(
+                f"AVISO: «{title}» no tiene figura embebida; si el resultado tiene forma "
+                "(tendencia, ranking, distribución, comparación entre grupos), graficalo.",
+                file=sys.stderr,
+            )
     if errors:
         for error in errors:
             print(f"ERROR: {error}", file=sys.stderr)

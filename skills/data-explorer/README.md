@@ -1,20 +1,25 @@
-# Athena Lake Explorer
+# Data Explorer
 
-A model-invoked and user-invoked skill for fail-closed AWS Athena exploration. It validates runtime
-configuration before connecting, keeps source discovery inside an explicit domain boundary, executes
-read-only SQL, and verifies durable reports against persisted results.
+A model-invoked and user-invoked skill for fail-closed exploration of tabular data. It runs on local
+files with DuckDB by default, or on any database the project declares through SQLAlchemy. It validates
+the configuration before connecting, keeps source discovery inside an explicit domain boundary,
+executes read-only SQL, and verifies durable reports against persisted results.
+
+It derives from an Athena-specific explorer; the method (scouting, gates, claims, validated reports)
+is unchanged and the data access is now neutral.
 
 ## Modes
 
 - **QUICK** answers a closed question after configuration, mechanical, and domain checks.
-- **INVESTIGATION** produces SQL, scout memory, aggregate results, optional plots, report assertions,
-  and a Markdown report under a caller-provided directory.
+- **INVESTIGATION** fans out scout subagents in parallel, then produces SQL, scout memory, aggregate
+  results, a figure per question, report assertions, and a narrative Markdown report under a
+  caller-provided directory.
 
 ## How it works
 
 ```mermaid
 flowchart TD
-    A[Question] --> B[Check Athena context]
+    A[Question] --> B[Check data configuration]
     B --> C{Choose mode}
 
     C -->|QUICK| Q1[Validate the known source]
@@ -67,20 +72,19 @@ flowchart TD
 
 ## Runtime
 
-The client requires `ENV=development|production`. The Athena workgroup is not configured here:
-`mlops_utils_package` resolves it from the execution context (interactive Space role → sub-squad →
-SSM, or the framework-injected value in batch) and fails closed on its own if no workgroup is usable.
-Inspect effective local values without querying Athena:
+DuckDB in memory over the project's files is the default; `DATA_ENGINE=sqlalchemy` with `DATA_URL`
+points the same skill at a database. See [`reference/engines.md`](reference/engines.md). Inspect the
+effective configuration without connecting:
 
 ```bash
 python scripts/query_cli.py --show-context
 ```
 
-Then execute bounded read-only SQL:
+Then discover sources and execute bounded read-only SQL:
 
 ```bash
-python scripts/query_cli.py "SHOW SCHEMAS" --max-rows 50
-python scripts/query_cli.py "DESCRIBE analytics.orders"
+python scripts/query_cli.py --list-sources --search orders
+python scripts/query_cli.py "DESCRIBE orders"
 python scripts/query_cli.py --file query.sql --param cutoff=2026-09-01
 ```
 
@@ -95,7 +99,7 @@ executability; scouting and the domain gate establish source and join validity.
 ├── REPORT.md
 ├── QUERIES.md
 ├── query_01_<purpose>.sql
-├── analysis.py             # optional
+├── analysis.py             # plots and presentation transforms
 ├── evidence.json           # declarative material and computed claims
 ├── data/                   # persisted aggregate results
 └── figures/                # embedded plots
@@ -111,28 +115,9 @@ The validator checks artifact links, query indexing, result placement, declarati
 figure embedding and structure. It never executes files from the investigation directory. Runtime
 Python dependencies are pinned in [`requirements.txt`](requirements.txt).
 
-## v2.2.0 workgroup delegation
-
-- delegates Athena workgroup resolution entirely to `mlops_utils_package`
-  (`athena_workgroup_resolver`); this skill no longer reads, validates, or overrides
-  `ATHENA_WORKGROUP` and no longer exposes a `--workgroup` CLI flag;
-- scopes the metadata cache by project, environment, catalog, and the workgroup
-  `mlops_utils_package` resolves for the current process.
-
-## v2.1.1 bugfix scope
-
-- adds offline runtime-context inspection;
-- blocks unproven cross-domain joins;
-- requires follow-up scouting for material gaps;
-- blocks material semantic hypotheses;
-- bounds CLI output;
-- uses declarative `evidence.json` claims instead of executing investigation code;
-- verifies reports and figures before completion;
-- adds regression evals for plausible wrong joins and unsupported report claims.
-
 ## Documentation map
 
 - [`SKILL.md`](SKILL.md): execution steps and completion gates.
 - [`reference/scouting.md`](reference/scouting.md): source, domain, join, and scout contracts.
 - [`reference/investigation.md`](reference/investigation.md): artifacts and report verification.
-- [`reference/infrastructure.md`](reference/infrastructure.md): runtime, CLI, metadata, and cache.
+- [`reference/engines.md`](reference/engines.md): engines, configuration, and CLI.

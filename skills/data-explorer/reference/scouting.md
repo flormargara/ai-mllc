@@ -1,19 +1,25 @@
 # Scouting: bounded evidence for the orchestrator
 
-Load this reference when a gate requires research rather than a closed metadata lookup. The scout
-gathers evidence. The orchestrator chooses the analysis and owns durable artifacts.
+Load this reference when a gate requires research rather than a closed metadata lookup. Each scout is
+a subagent with a clean context that gathers evidence for one question. The orchestrator dispatches
+the independent scouts together, waits for all of them, chooses the analysis, and owns durable
+artifacts.
 
-## Delegate when
+## Scout when
 
-Delegate source discovery or comparison, open concepts, uncertain semantic grain, new joins,
+Scout source discovery or comparison, open concepts, uncertain semantic grain, new joins,
 non-obvious partitions, dependent metadata checks, or planning for an open analysis. Stay direct for
-a known-table `DESCRIBE`, latest-partition lookup, or another closed check. Ambiguity converts a
+a known-table `DESCRIBE`, latest-date lookup, or another closed check. Ambiguity converts a
 direct check into scouting.
 
 An unresolved material result triggers a follow-up scout. The orchestrator verifies nominated
-sources but does not continue broad discovery itself.
+sources but leaves broad discovery to scouts.
 
 ## Scout request
+
+The subagent starts with no memory of this conversation, so the request carries everything it needs.
+Fill every section; copy the Execution section as written, with `SKILL_DIR` resolved to an absolute
+path.
 
 ```markdown
 ## Question
@@ -23,10 +29,10 @@ The exact evidence question.
 Caller statements, tables, SQL, columns, prior measurements, and cutoffs.
 
 ## Domain boundary
-Allowed catalogs and schemas. Name any permitted cross-domain source and the evidence authorizing it.
+Allowed sources (files, schemas or tables). Name any permitted cross-domain source and the evidence authorizing it.
 
 ## Checks required
-Source identity, columns/types, row cardinality, partitions, join evidence, semantic meaning, or
+Source identity, columns/types, row cardinality, time coverage, join evidence, semantic meaning, or
 supplied-document lookup.
 
 ## Positive anchors
@@ -34,10 +40,27 @@ Expected entities or values from the caller, such as ANDE or ESSAP. State `none`
 
 ## Stop conditions
 Facts that produce Resolved, Follow-up required, or Blocked.
+
+## Execution
+You are the scout: settle every check above yourself with read-only probes, write no files, and
+return only the Result contract below.
+- Run each probe as one read-only statement through
+  `python "<SKILL_DIR>/scripts/query_cli.py" "<SQL>" --max-rows 50` (`--format csv` for compact
+  output). Preflight already passed.
+- Use `DESCRIBE` and scoped `information_schema`; filter by the cutoff before aggregating; bound
+  samples. Run dependent probes in sequence.
+- If a probe fails, narrow it once (one source, a shorter date range, fewer columns); if it still fails,
+  record the failed scope under Limitations and continue.
+- Label each semantic claim by how you know it: `provenance=Confirmed` only when the caller, an
+  column comment or data dictionary, or a supplied document states the meaning; `provenance=Observed` for what a
+  probe measured. A join across domains stays `Blocked` until the caller or source-owned
+  documentation confirms its lineage; matching IDs and plausible labels are observations.
+- Return `Blocked` only for what a probe cannot settle: caller input, missing access, or a meaning no
+  permitted source states.
 ```
 
-The request is complete when the scout can stop without interpreting the business result. Run
-dependent probes in sequence. Bound row samples and filter partitions before aggregation.
+Append the [Result contract](#result-contract) block to the request. The request is complete when the
+scout can stop without interpreting the business result.
 
 ## Source and join acceptance
 
@@ -62,7 +85,7 @@ missing lineage.
 Permitted sources are:
 
 1. caller statements, relayed verbatim with attribution;
-2. Athena or Glue metadata comments;
+2. column comments or a data dictionary owned by the source;
 3. documents supplied or identified by the caller;
 4. bounded measurements.
 
@@ -86,12 +109,12 @@ A material Hypothesis or Unknown produces `Follow-up required` or `Blocked`, not
 **Status:** Resolved | Follow-up required | Blocked
 
 ## Sources
-- `catalog.schema.object`: owner, role, cutoff
+- `<source>` (file path or schema.table): owner, role, cutoff
 
 ## Mechanics
 - Relevant columns/types: ...
 - Row cardinality and scope: ...
-- Partitions/cutoff: ...
+- Time column and cutoff: ...
 
 ## Join evidence
 - Domain/lineage: ...
@@ -110,11 +133,11 @@ A material Hypothesis or Unknown produces `Follow-up required` or `Blocked`, not
 
 ## Limitations
 - Failed or uninspected scope: ...
-```
 
-Return at most three candidates when ambiguity remains. Omit tool transcripts, probe SQL, raw rows,
-discarded attempts, and private reasoning. Preserve failed scopes and contradictions because they
-constrain later choices.
+Return at most three candidates when ambiguity remains. Keep failed scopes and contradictions: they
+constrain later choices. Return findings only: tool transcripts, probe SQL, raw rows, discarded
+attempts, and private reasoning stay with you.
+```
 
 ## Orchestrator merge
 
@@ -124,7 +147,7 @@ Before updating `SCOUT.md`:
 - reject joins missing domain evidence;
 - preserve scope and cutoff for every measurement;
 - merge repeated facts instead of appending copies;
-- dispatch the named follow-up when status is `Follow-up required`;
+- dispatch the named follow-ups together when statuses are `Follow-up required`;
 - ask the caller or stop when status is `Blocked`.
 
 The scout is complete when every requested check has evidence or a named material gap and the status

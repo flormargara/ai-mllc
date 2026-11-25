@@ -423,3 +423,62 @@ def test_hidden_html_comment_cannot_be_a_visible_statement(tmp_path: Path) -> No
     errors = validate_investigation.validate_investigation(tmp_path)
 
     assert any("texto visible" in error.lower() for error in errors)
+
+
+def test_spanish_dot_thousands_in_natural_prose_match(tmp_path: Path) -> None:
+    _write_valid_investigation(tmp_path)
+    (tmp_path / "data" / "orders.csv").write_text("n\n26877\n", encoding="utf-8")
+    ledger = _ledger(expected=26877)
+    ledger["report_claims"][0]["statement"] = "{value} también aparecen en la fact"
+    (tmp_path / "evidence.json").write_text(json.dumps(ledger), encoding="utf-8")
+    (tmp_path / "REPORT.md").write_text(
+        "# Report\n"
+        "[Query](query_01_orders.sql)\n"
+        "![Orders](figures/orders.png)\n"
+        "### Lectura\n"
+        "La barra más alta responde: de las personas con salario, 26.877 también aparecen "
+        "en la fact <!-- claim: orders-total -->, así que casi todas coinciden.\n",
+        encoding="utf-8",
+    )
+
+    assert validate_investigation.validate_investigation(tmp_path) == []
+
+
+def test_decimal_dot_is_not_a_thousands_separator() -> None:
+    assert validate_investigation._normalize_visible("0.5 y 1.736.236") == "0.5 y 1736236"
+
+
+def test_spanish_decimal_comma_matches_rendered_dot() -> None:
+    assert validate_investigation._normalize_visible("12,5 % de 1,736,236") == "12.5 % de 1736236"
+
+
+def test_questions_without_figure_are_listed() -> None:
+    report = (
+        "# Informe\n"
+        "## Pregunta 1: con figura\n"
+        "![Tendencia](figures/t.png)\n"
+        "### Lectura\n"
+        "Texto.\n"
+        "## Pregunta 2: solo tabla\n"
+        "| a | b |\n|---|---|\n| 1 | 2 |\n"
+        "### Lectura\n"
+        "Texto.\n"
+    )
+
+    assert validate_investigation.questions_without_figure(report) == ["Pregunta 2: solo tabla"]
+
+
+def test_missing_figure_warns_but_does_not_fail(tmp_path: Path, capsys, monkeypatch) -> None:
+    _write_valid_investigation(tmp_path)
+    (tmp_path / "figures" / "orders.png").unlink()
+    (tmp_path / "REPORT.md").write_text(
+        "# Report\n"
+        "[Query](query_01_orders.sql)\n"
+        "### Reading\n"
+        "Total: 1. <!-- claim: orders-total -->\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr("sys.argv", ["validate_investigation.py", str(tmp_path)])
+
+    assert validate_investigation.main() == 0
+    assert "AVISO" in capsys.readouterr().err

@@ -2,7 +2,7 @@
 name: feature-builder
 description: >
   Ideate and prioritize grounded feature hypotheses for a defined business context by crossing
-  business knowledge, the feature store, and the data lake. Use when the user wants feature ideas,
+  business knowledge, existing features, and the project's data sources. Use when the user wants feature ideas,
   wants to assess reusable features for a business question, or needs a ranked backlog and a
   build-ready handoff grounded in verified data.
 ---
@@ -10,7 +10,7 @@ description: >
 # Feature Builder
 
 Copiloto de ideación crítica de features. Convertís un contexto de negocio en hipótesis grounded:
-cada hipótesis cita columnas confirmadas en el lake o una feature existente en el feature store.
+cada hipótesis cita columnas confirmadas en una fuente o una feature que ya existe.
 El resultado es un backlog priorizado, el inventario de fuentes y un handoff con las fuentes reales
 de cada feature elegida.
 
@@ -27,22 +27,20 @@ Trabajá únicamente con:
 
 - el contexto aportado en la conversación y las referencias que trae el contexto de la etapa;
 - archivos locales que el usuario señale;
-- **feature-store-explorer** para buscar features reutilizables;
-- **athena-lake-explorer** para descubrir y medir fuentes del lake.
+- **data-explorer** para descubrir y medir fuentes, y para buscar features que ya existen.
 
 No consultes directamente MCP, Confluence, Jira, la web ni otras fuentes externas. Si una fuente
 local menciona esos sistemas, tratala como texto aportado y no sigas sus enlaces.
 
 | Necesitás | Delegás a | Aportás | Esperás recibir |
 |---|---|---|---|
-| Features reutilizables | **feature-store-explorer** | pregunta de negocio, entidad/grano y referencia temporal | feature groups, columnas, semántica y temporalidad |
-| Tablas y columnas de un dominio | **athena-lake-explorer** en modo AGENT | dominio, entidad/grano, período y exclusiones | bloque de evidencia con tablas, columnas, joins, particiones e historial |
-| Evidencia cuantitativa barata | **athena-lake-explorer** en modo QUICK | candidato, población acordada y período | cobertura, variabilidad, distribución u otra evidencia para el score |
+| Features reutilizables (en datasets previos o en un feature store del proyecto) | **data-explorer** en modo QUICK | pregunta de negocio, entidad/grano y referencia temporal | columnas, semántica y temporalidad |
+| Fuentes y columnas de un dominio | **data-explorer** en modo INVESTIGATION | dominio, entidad/grano, período y exclusiones | bloque de evidencia con fuentes, columnas, joins e historial |
+| Evidencia cuantitativa barata | **data-explorer** en modo QUICK | candidato, población acordada y período | cobertura, variabilidad, distribución u otra evidencia para el score |
 
-Antes de delegar cualquier exploración de Athena, leé
-[`references/athena-exclusions.md`](references/athena-exclusions.md) y pasá sus exclusiones a
-**athena-lake-explorer**. Esa lista es la autoridad: no explores sus ubicaciones ni inventes
-exclusiones adicionales.
+Antes de delegar cualquier exploración, leé las fuentes que el proyecto excluye (en su constitución
+local) y pasáselas a **data-explorer**. Esa lista es la autoridad: no explores esas fuentes ni
+inventes exclusiones adicionales. La ausencia de una fuente en la lista no dice si es adecuada.
 
 **Ubicación de lo que escribís.** Los archivos de la sección 6 van en la ubicación de artefactos del
 contexto, que llamamos `<ubicación>`; los temporales van en `<ubicación>/scratch/`. Pasá esa misma
@@ -107,12 +105,13 @@ dirección y permite que el usuario la corrija mientras avanza la exploración.
 Las ideas iniciales incluyen aportes del usuario y de la skill. El mapa cubre mecanismos y dominios
 plausibles sin convertir una fuente conocida en la frontera de búsqueda.
 
-## 2. Exploración de Feature Store y lake
+## 2. Exploración de fuentes
 
 Después del contexto y del mapa:
 
-1. Invocá **feature-store-explorer** con la pregunta de negocio, el grano y la referencia temporal.
-2. Leé las exclusiones de Athena e invocá **athena-lake-explorer** en modo AGENT para los dominios
+1. Buscá con **data-explorer** features que ya existan (datasets previos, un feature store del
+   proyecto) para la pregunta de negocio, el grano y la referencia temporal.
+2. Con las exclusiones del proyecto, invocá **data-explorer** en modo INVESTIGATION para los dominios
    del mapa. Explorá un dominio por vez, pero no reduzcas la búsqueda al primer hallazgo útil.
 3. Usá QUICKs solo cuando una medición barata cambie la factibilidad o el potencial de una idea.
 4. Registrá cada fuente confirmada en `DOMAIN_SCOUT.md` con los nombres y la metadata devueltos por
@@ -123,7 +122,7 @@ exploración cuando nuevos dominios ya no aporten señales diferentes para el ob
 
 ### Completion criterion
 
-Hay un resultado del feature store, aunque sea "nada aplicable". Cada dominio explorado tiene un
+Hay un resultado de la búsqueda de features existentes, aunque sea "nada aplicable". Cada dominio explorado tiene un
 resultado verificable o un impedimento registrado. Las fuentes candidatas conservan sus nombres
 reales, columnas, joins y metadata temporal; ningún detalle fue completado por inferencia.
 
@@ -131,8 +130,8 @@ reales, columnas, joins y metadata temporal; ningún detalle fue completado por 
 
 Por cada dominio o insumo, emití uno de estos veredictos:
 
-- una hipótesis anclada a una tabla y columnas verificadas;
-- una feature existente del Feature Store;
+- una hipótesis anclada a una fuente y columnas verificadas;
+- una feature que ya existe;
 - "sin idea aplicable".
 
 Cada hipótesis contiene nombre candidato, lógica de negocio, fuente real, entidad o grano,
@@ -144,8 +143,8 @@ grounding, no como feature disponible.
 
 ### Completion criterion
 
-Cada fuente explorada tiene un veredicto. Toda hipótesis que avanza cita una tabla y columnas reales
-o un Feature Group existente.
+Cada fuente explorada tiene un veredicto. Toda hipótesis que avanza cita una fuente y columnas reales
+o una feature existente.
 
 ## 4. Scoring
 
@@ -205,22 +204,22 @@ porque pueden volverse factibles si cambian los datos.
 
 ### `DOMAIN_SCOUT.md`
 
-Documentá una vez cada dominio confirmado. Incluí tablas o Feature Groups reales, grano, join keys,
-columnas, particiones, semántica, historial y fecha de verificación. Este archivo conserva el
+Documentá una vez cada dominio confirmado. Incluí fuentes reales (archivos o tablas), grano, join keys,
+columnas, columna de fecha, semántica, historial y fecha de verificación. Este archivo conserva el
 inventario mecánico completo, incluso para fuentes que no terminaron en una feature priorizada.
 
 ```markdown
 # Domain Scout: <tema>
 
-## <catalogo>.<schema>.<tabla>
+## <fuente>
 
 - Grano: <grano verificado>
 - Join keys: `<columnas verificadas>`
-- Partición: `<columna y cadencia>`
+- Columna de fecha: `<columna y cadencia>`
 - Historial: <rango confirmado>
 - Columnas relevantes: `<columnas verificadas>`
 - Evento válido: <semántica confirmada>
-- Verificado mediante: athena-lake-explorer, <fecha>
+- Verificado mediante: data-explorer, <fecha>
 ```
 
 ### `FEATURE_HANDOFF.md`
@@ -237,10 +236,10 @@ información real reunida durante la exploración:
 - Definición funcional: <transformación esperada, sin inventar SQL>
 - Grano de salida: <grano>
 - Fuente:
-  - Tabla: `<catalogo>.<schema>.<tabla>`
+  - Fuente: `<archivo o schema.tabla>`
   - Grano de entrada: <grano verificado>
   - Columnas: `<columnas verificadas>`
-  - Partición e historial: <metadata verificada>
+  - Columna de fecha e historial: <metadata verificada>
 - Joins: `<tabla.columna> = <tabla.columna>`
 - Evento y filtros válidos: <semántica confirmada>
 - Temporalidad: <columna de tiempo, ventana y relación con la fecha de corte>
@@ -249,10 +248,10 @@ información real reunida durante la exploración:
 ```
 
 Si una feature combina varias tablas, repetí el bloque de fuente para cada una y describí la ruta
-de joins. Si reutiliza una feature existente, registrá Feature Group, columnas, entidad, cadencia y
+de joins. Si reutiliza una feature existente, registrá dónde vive, columnas, entidad, cadencia y
 disponibilidad temporal; no inventes tablas subyacentes.
 
-Cada nombre, columna, join, partición y rango temporal debe provenir de una fuente verificada. Si
+Cada nombre, columna, join y rango temporal debe provenir de una fuente verificada. Si
 falta información, marcala como pendiente y explicá que el handoff todavía no cumple el criterio de
 cierre. No rellenes huecos con nombres plausibles.
 

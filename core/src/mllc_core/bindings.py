@@ -45,22 +45,21 @@ DEFAULT_BINDINGS: dict[str, dict[str, Any]] = {
     },
     "understand": {
         "capabilities": ["investigate-sources", "assess-feasibility"],
-        "nuclear": "athena-lake-explorer",
-        "support": ["feature-store-explorer", "s3-persistence-explorer"],
+        "nuclear": "data-explorer",
+        "support": [],
     },
     "observe": {
         "capabilities": ["delimit-universe", "define-target", "design-validation"],
         "nuclear": "training-universe-builder",
-        "support": ["athena-lake-explorer", "notebook-report"],
+        "support": ["data-explorer", "notebook-report"],
     },
     "features": {
         "capabilities": ["harvest-features", "assess-reuse"],
-        "nuclear": "athena-feature-engineer",
+        "nuclear": "feature-engineer",
         "support": [
-            "feature-store-explorer",
             "feature-builder",
             "feature-constructor",
-            "athena-lake-explorer",
+            "data-explorer",
             "feature-selection",
             "notebook-report",
         ],
@@ -68,7 +67,7 @@ DEFAULT_BINDINGS: dict[str, dict[str, Any]] = {
     "dataset": {
         "capabilities": ["assemble-dataset", "guard-integrity"],
         "nuclear": "modeling-dataset-builder",
-        "support": ["athena-lake-explorer", "notebook-report"],
+        "support": ["data-explorer", "notebook-report"],
     },
     "model": {
         "capabilities": ["run-experiments", "evaluate-solution"],
