@@ -26,6 +26,14 @@ Qué recorrido conviene hacer con esta versión y qué observar.
 - Errores corregidos.
 -->
 
+## Sin publicar
+
+### Agregado
+- Discovery opcional antes del intake: el token `/mllc-discovery` (adapter de Claude Code) y la skill compartida `discover-initiative`. Cuando no hay PRD, verifica si hace falta ML, registra cada respuesta con su estado y su fuente en `DISCOVERY_LOG.md` y redacta el PRD para el intake. No es una etapa y no escribe en `.mllc/`.
+
+### Cambiado
+- `/mllc-intake` y `frame-initiative` leen el `DISCOVERY_LOG.md` como encuadre previo, y el intake ofrece el discovery cuando no hay PRD. `/mllc` lo ofrece cuando no hay iniciativa ni PRD.
+
 ## 0.1.0a1
 
 ### Qué probar

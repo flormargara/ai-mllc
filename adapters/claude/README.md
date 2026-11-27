@@ -4,7 +4,7 @@ Renderiza la superficie de MLLC en las primitivas nativas de Claude Code. Es una
 
 | Pieza | En el proyecto | Cómo la usa Claude Code |
 |---|---|---|
-| Router, etapas y `/mllc-config` | `.claude/skills/mllc*/SKILL.md` | Skills invocables como `/<nombre>` |
+| Router, etapas, `/mllc-config` y `/mllc-discovery` | `.claude/skills/mllc*/SKILL.md` | Skills invocables como `/<nombre>` |
 | Skills nucleares y de soporte | `.claude/skills/<nombre>/` | Las carga la etapa según su binding |
 | Constitución base y persona | `.claude/rules/mllc-constitution.md`, `mllc-agent.md` | Se cargan al empezar cada sesión |
 | Constitución local | `.claude/rules/mllc-constitution-local.md` | Igual; es del proyecto y no se pisa |
@@ -34,6 +34,7 @@ Volver a correrlo actualiza skills y reglas sin tocar `.mllc/`, los bindings, el
 ## Diferencias con Cursor
 
 - **Reglas:** `.claude/rules/*.md` sin frontmatter. Claude Code carga todo archivo de esa carpeta salvo que tenga `paths` en el frontmatter.
+- **`/mllc-discovery`:** discovery opcional antes del intake, con la skill `discover-initiative`. Sirve cuando no hay PRD: deja `DISCOVERY_LOG.md` y un borrador del PRD. No es una etapa y no escribe en `.mllc/`. Por ahora solo existe en este adapter.
 - **Sin `/mllc-issue`:** reportaba al repo del equipo, que ya no existe. Los problemas se anotan en este repo.
 
 ## Tests

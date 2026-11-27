@@ -34,6 +34,7 @@ TOKEN_SKILLS = (
     "mllc-model",
     "mllc-deploy",
     "mllc-config",
+    "mllc-discovery",
 )
 
 

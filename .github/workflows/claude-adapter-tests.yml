@@ -1,0 +1,29 @@
+name: mllc-claude adapter tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "adapters/claude/**"
+      - "skills/**"
+      - "adapters/golden-rules.md"
+      - "core/**"
+      - ".github/workflows/claude-adapter-tests.yml"
+  pull_request:
+
+jobs:
+  pytest:
+    name: mllc-claude adapter tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install mllc-core (the shared fallback core)
+        run: pip install -e ./core
+      - name: Install mllc-claude with dev dependencies
+        run: pip install -e "./adapters/claude/wrapper[dev]"
+      - name: Run pytest
+        working-directory: adapters/claude/wrapper
+        run: pytest -v
