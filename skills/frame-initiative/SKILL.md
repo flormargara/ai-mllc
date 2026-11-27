@@ -52,7 +52,7 @@ A `candidata` you cannot resolve without a material answer is where you ask; a
 ### Fields
 
 - **fuente** — where the frame comes from: the PRD read, and any prior framing
-  the Data Scientist offered.
+  the Data Scientist offered, such as a discovery log (`DISCOVERY_LOG.md`).
 - **problema** — the business problem the initiative addresses.
 - **decisión a habilitar** — the decision or action the model should inform.
 - **entidad y población candidatas** — the object a prediction is about, and the
@@ -69,6 +69,10 @@ A `candidata` you cannot resolve without a material answer is where you ask; a
 - **contradicciones** — conflicting signals the cycle must reconcile.
 - **siguiente actividad legítima** — the next activity that can actually produce
   evidence given what is confirmed, named concretely.
+
+When a discovery log exists, its answers already carry a status and a source:
+reuse them instead of re-asking, and keep its open items and contradictions
+visible in the snapshot.
 
 Record what the PRD genuinely supports. A field with nothing behind it stays
 `desconocida` rather than being invented; a thin initiative is an honest one.
