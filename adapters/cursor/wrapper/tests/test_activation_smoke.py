@@ -46,7 +46,7 @@ STAGE_TOKENS = (
     "mllc-model",
     "mllc-deploy",
 )
-SUPPORT_TOKENS = ("mllc-issue", "mllc-config")
+SUPPORT_TOKENS = ("mllc-issue", "mllc-config", "mllc-discovery")
 ALL_TOKENS = (ROUTER_TOKEN, *STAGE_TOKENS, *SUPPORT_TOKENS)
 
 # The two shared support skills the stage skills lean on. They are provisioned

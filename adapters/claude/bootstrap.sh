@@ -7,7 +7,7 @@
 # native primitives:
 #
 #   - the /mllc router, the seven /mllc-* stage tokens and the /mllc-config
-#     support token, plus the shared metacontract and operations protocol, as
+#     and /mllc-discovery support tokens, plus the shared metacontract and operations protocol, as
 #     skills under .claude/skills/ (each <name>/SKILL.md is invocable as
 #     /<name>);
 #   - the nuclear skills that carry each stage's work, read from the repo's
@@ -79,4 +79,4 @@ install_editable "${MLLC_ROOT}/adapters/claude/wrapper"
 echo "Rendering the Claude Code surface (skills and rules) into ${TARGET_DIR}/.claude ..."
 python3 -m mllc_claude.provision --source "${MLLC_ROOT}/adapters/claude" --shared-skills "${MLLC_ROOT}/skills" --target "${TARGET_DIR}"
 
-echo "Done. Open this project in Claude Code: the rules under .claude/rules load every session, and /mllc, the seven /mllc-* stage tokens and /mllc-config are invocable. Fill in .claude/rules/mllc-constitution-local.md for this project."
+echo "Done. Open this project in Claude Code: the rules under .claude/rules load every session, and /mllc, the seven /mllc-* stage tokens, /mllc-config and /mllc-discovery are invocable. Fill in .claude/rules/mllc-constitution-local.md for this project."

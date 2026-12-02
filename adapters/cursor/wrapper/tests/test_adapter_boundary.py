@@ -23,7 +23,8 @@ CURSOR_WRAPPER_SRC = ADAPTER_DIR / "wrapper" / "src" / "mllc_cursor"
 CORE_SRC = REPO_ROOT / "core" / "src" / "mllc_core"
 
 # The surface's logical tokens: the /mllc router, the seven /mllc-* stage
-# tokens, and the /mllc-issue support token. Each is a skill whose work reaches canonical state through mllc-core.
+# tokens, and the /mllc-issue, /mllc-config and /mllc-discovery support
+# tokens. Each is a skill whose work reaches canonical state through mllc-core.
 TOKEN_SKILLS = (
     "mllc",
     "mllc-intake",
@@ -35,6 +36,7 @@ TOKEN_SKILLS = (
     "mllc-deploy",
     "mllc-issue",
     "mllc-config",
+    "mllc-discovery",
 )
 
 

@@ -24,7 +24,8 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 COPILOT_WRAPPER_SRC = ADAPTER_DIR / "wrapper" / "src" / "mllc_copilot"
 CORE_SRC = REPO_ROOT / "core" / "src" / "mllc_core"
 
-# The surface's command skills (the router + the six stage tokens). These
+# The surface's command skills (the router, the six stage tokens and the
+# discovery support token). These
 # perform state operations, so each must reach the core through mllc-core.
 COMMAND_SKILLS = (
     "mllc",
@@ -34,6 +35,7 @@ COMMAND_SKILLS = (
     "mllc-features",
     "mllc-dataset",
     "mllc-model",
+    "mllc-discovery",
 )
 
 

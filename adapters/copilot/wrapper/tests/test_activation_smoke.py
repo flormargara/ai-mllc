@@ -42,9 +42,10 @@ STAGE_TOKENS = (
     "mllc-dataset",
     "mllc-model",
 )
-# /mllc-config is a support token, not a stage: it administers the project's
-# configuration.
-SUPPORT_TOKENS = ("mllc-config",)
+# /mllc-config and /mllc-discovery are support tokens, not stages: the first
+# administers the project's configuration, the second runs the optional
+# discovery before intake.
+SUPPORT_TOKENS = ("mllc-config", "mllc-discovery")
 COMMAND_TOKENS = (ROUTER_TOKEN, *STAGE_TOKENS, *SUPPORT_TOKENS)
 
 # The shared contracts the stage skills lean on, rendered as on-demand
@@ -53,6 +54,11 @@ SUPPORT_SKILLS = ("mllc-metacontract", "mllc-operations")
 
 # The surface's own skills (tokens plus the shared contracts).
 SURFACE_SKILLS = (*COMMAND_TOKENS, *SUPPORT_SKILLS)
+
+# Shared skills a support token runs through. No stage binds them, but the
+# token needs them in the project: /mllc-discovery runs through
+# discover-initiative.
+SUPPORT_TOKEN_SKILLS = ("discover-initiative",)
 
 
 def _expected_skills(adapter_dir: Path) -> list[str]:
@@ -64,7 +70,7 @@ def _expected_skills(adapter_dir: Path) -> list[str]:
         for entry in bindings.values()
         for skill in [entry["nuclear"], *entry["support"]]
     }
-    return sorted({*SURFACE_SKILLS, *bound})
+    return sorted({*SURFACE_SKILLS, *bound, *SUPPORT_TOKEN_SKILLS})
 
 
 def _activate(adapter_dir: Path, project: Path) -> int:
@@ -153,6 +159,18 @@ def test_activation_provisions_every_skill_the_bindings_name(adapter_dir: Path, 
     assert {"data-explorer", "feature-builder", "feature-constructor"} <= bound
     for skill in sorted(bound):
         assert (skills_dir / skill / "SKILL.md").is_file(), f"{skill} is bound but was not provisioned"
+
+
+def test_activation_provisions_the_skills_the_support_tokens_run_through(
+    adapter_dir: Path, project: Path
+) -> None:
+    # discover-initiative is bound to no stage, so the bindings never name
+    # it; /mllc-discovery still needs it beside the surface.
+    _activate(adapter_dir, project)
+    skills_dir = project / COPILOT_SKILLS_DIR
+    for skill in SUPPORT_TOKEN_SKILLS:
+        assert (skills_dir / skill / SKILL_MANIFEST).is_file(), f"{skill} was not provisioned"
+        assert f"`{skill}`" in (skills_dir / "mllc-discovery" / SKILL_MANIFEST).read_text(encoding="utf-8")
 
 
 def test_jupyter_notebook_is_neither_bound_nor_provisioned(adapter_dir: Path, project: Path) -> None:

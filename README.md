@@ -19,7 +19,7 @@ La pipeline tiene seis etapas obligatorias: `intake → understand → observe �
   en una **iniciativa de modelado** y produce un *snapshot tipado* donde cada
   afirmación lleva su estado epistémico.
 - **Antes del intake, un discovery opcional** (`/mllc-discovery`, con la skill
-  `discover-initiative`, por ahora solo en Claude Code): cuando no hay PRD,
+  `discover-initiative`, en los cuatro adapters): cuando no hay PRD,
   conversa con quien pide el modelo, deja `DISCOVERY_LOG.md` y redacta el PRD
   que lee el intake. No es una etapa: no escribe en `.mllc/`.
 - Las otras cinco etapas ya están renderizadas e invocables, pero todavía son

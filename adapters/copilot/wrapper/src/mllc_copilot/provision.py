@@ -7,10 +7,12 @@ native primitives live under ``<project>/.github/``:
 * **Agent Skills** under ``.github/skills/<name>/SKILL.md`` — each skill is a
   folder with a ``SKILL.md`` whose frontmatter ``name`` makes it invocable as
   ``/<name>``. The surface's commands render here: the ``/mllc`` router and
-  the six ``/mllc-*`` stage tokens, plus the shared ``mllc-metacontract`` and
+  the six ``/mllc-*`` stage tokens and the ``/mllc-config`` and
+  ``/mllc-discovery`` support tokens, plus the shared ``mllc-metacontract`` and
   ``mllc-operations`` the stage skills lean on. The skills the binding
-  configuration names — nuclear and support alike — come from the repo's
-  shared skills source and render beside them.
+  configuration names — nuclear and support alike — and the shared skills
+  the support tokens run through come from the repo's shared skills source
+  and render beside them.
 * **custom instructions** under ``.github/instructions/*.instructions.md`` —
   each file carries an ``applyTo`` frontmatter that decides when Copilot
   attaches it. The effective constitution's base layer and the agent persona
@@ -20,7 +22,8 @@ This module owns that materialization for the Copilot adapter and is the
 single authority the bootstrap and the activation smoke both call:
 
 * It renders the surface's **skills** into ``.github/skills/``, plus every
-  shared skill the adapter's binding configuration names. The deploy stage is
+  shared skill the adapter's binding configuration names and every shared
+  skill a support token runs through. The deploy stage is
   not part of this surface, so a skill only that stage binds is not rendered.
 * It renders the framework-owned **instructions** — the base constitution and
   the agent persona — into ``.github/instructions/``.
@@ -75,6 +78,12 @@ LOCAL_CONSTITUTION_FILENAME = f"mllc-constitution-local{INSTRUCTION_SUFFIX}"
 COPILOT_LOCAL_CONSTITUTION_PATH = (
     f"{COPILOT_INSTRUCTIONS_DIR}/{LOCAL_CONSTITUTION_FILENAME}"
 )
+
+
+# Shared skills a support token runs through. No stage binds them, so the
+# binding configuration does not name them, but the token needs them in the
+# project: /mllc-discovery runs its work through discover-initiative.
+SUPPORT_TOKEN_SKILLS = ("discover-initiative",)
 
 
 def _skill_dirs(source_skills_dir: Path) -> list[Path]:
@@ -300,7 +309,9 @@ def main(argv: list[str] | None = None) -> int:
     bindings_source = source / "bindings.json"
     bound = bound_skill_names(bindings_source) if bindings_source.is_file() else []
     skills = provision_skills(
-        _shared_skills_dir(source, args.shared_skills), target, only=bound
+        _shared_skills_dir(source, args.shared_skills),
+        target,
+        only={*bound, *SUPPORT_TOKEN_SKILLS},
     )
     skills += provision_skills(source / "skills", target)
     skills = sorted(skills)

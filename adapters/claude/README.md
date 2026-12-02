@@ -34,7 +34,6 @@ Volver a correrlo actualiza skills y reglas sin tocar `.mllc/`, los bindings, el
 ## Diferencias con Cursor
 
 - **Reglas:** `.claude/rules/*.md` sin frontmatter. Claude Code carga todo archivo de esa carpeta salvo que tenga `paths` en el frontmatter.
-- **`/mllc-discovery`:** discovery opcional antes del intake, con la skill `discover-initiative`. Sirve cuando no hay PRD: deja `DISCOVERY_LOG.md` y un borrador del PRD. No es una etapa y no escribe en `.mllc/`. Por ahora solo existe en este adapter.
 - **Sin `/mllc-issue`:** reportaba al repo del equipo, que ya no existe. Los problemas se anotan en este repo.
 
 ## Tests
