@@ -6,11 +6,12 @@
 # adapter's thin renderer (mllc-copilot), then renders the MLLC delivery
 # surface into Copilot's native primitives so it becomes invocable:
 #
-#   - the /mllc router and the six /mllc-* stage tokens and the /mllc-config support token, plus the shared
+#   - the /mllc router, the six /mllc-* stage tokens and the /mllc-config and
+#     /mllc-discovery support tokens, plus the shared
 #     metacontract and operations protocol, as Agent Skills under
 #     .github/skills/ (each <name>/SKILL.md is invocable as /<name>);
-#   - the skills the binding configuration names (nuclear and support), read
-#     from the shared skills source, under .github/skills/ as well;
+#   - the skills the binding configuration names (nuclear and support) and
+#     the ones a support token runs through, read from the shared skills source, under .github/skills/ as well;
 #   - the effective constitution's base layer and the agent persona, as
 #     always-on custom instructions under .github/instructions/ (each
 #     *.instructions.md carries the applyTo frontmatter Copilot uses to
@@ -59,5 +60,5 @@ install_editable "${MLLC_ROOT}/adapters/copilot/wrapper"
 echo "Rendering the Copilot surface (skills and instructions) into ${TARGET_DIR}/.github ..."
 python3 -m mllc_copilot.provision --source "${MLLC_ROOT}/adapters/copilot" --target "${TARGET_DIR}"
 
-echo "Done. The effective constitution and the agent persona are rendered as .github/instructions, the binding configuration is in place, and /mllc plus the six /mllc-* stage tokens and the /mllc-config support token are now invocable as .github/skills in this project."
+echo "Done. The effective constitution and the agent persona are rendered as .github/instructions, the binding configuration is in place, and /mllc plus the six /mllc-* stage tokens and the /mllc-config and /mllc-discovery support tokens are now invocable as .github/skills in this project."
 echo "Note: this is an activation adapter — the surface is rendered and invocable through mllc-core. The skills the bindings name are provisioned under .github/skills; the end-to-end behavioral journey is deferred and V1 behavior is accepted against Kiro."

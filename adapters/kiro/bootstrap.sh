@@ -7,8 +7,8 @@
 # invocable:
 #
 #   - the effective constitution, the stage metacontract, the seven
-#     /mllc-* stage tokens plus the /mllc router, and the /mllc-issue and
-#     /mllc-config support tokens (with the report destination read from
+#     /mllc-* stage tokens plus the /mllc router, and the /mllc-issue,
+#     /mllc-config and /mllc-discovery support tokens (with the report destination read from
 #     adapters/issue-destination.json), under .kiro/steering/;
 #   - the MLLC agent, under .kiro/agents/;
 #   - the MLLC skills, under .kiro/skills/ — the nuclear skills from the
@@ -83,4 +83,4 @@ install_editable "${MLLC_ROOT}/adapters/kiro/wrapper"
 echo "Rendering the Kiro surface (steering, agent, skills) into ${TARGET_DIR}/.kiro ..."
 python3 -m mllc_kiro.provision --source "${MLLC_ROOT}/adapters/kiro" --shared-skills "${MLLC_ROOT}/skills" --target "${TARGET_DIR}"
 
-echo "Done. The effective constitution is loaded, the MLLC agent and skills are provisioned, the binding configuration and local constitution are in place, and /mllc plus the seven /mllc-* stage tokens and the /mllc-issue and /mllc-config support tokens are now invocable in this project."
+echo "Done. The effective constitution is loaded, the MLLC agent and skills are provisioned, the binding configuration and local constitution are in place, and /mllc plus the seven /mllc-* stage tokens and the /mllc-issue, /mllc-config and /mllc-discovery support tokens are now invocable in this project."

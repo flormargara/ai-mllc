@@ -10,7 +10,7 @@ You are one of two equivalent entries into the MLLC pipeline in this project —
 ## What to do
 
 1. Run `mllc-core inspect` (add `--root <path>` if the project's state root is not `./.mllc`).
-2. If the result is a rejection with `error` `not_found` (no initiative yet), tell the Data Scientist no initiative exists in this project and recommend starting with `/mllc-intake`. Stop here.
+2. If the result is a rejection with `error` `not_found` (no initiative yet), tell the Data Scientist no initiative exists in this project and recommend starting with `/mllc-intake`. If the project has no PRD yet, offer the optional `/mllc-discovery` first, which drafts one; if it has a `DISCOVERY_LOG.md` with pending items, mention them. Stop here.
 3. Otherwise, resume the session with a brief orientation — the first step of the work loop (see the `mllc-metacontract`) — covering, in your own words and without exposing raw journal mechanics:
    - the active initiative and the current path (which stages already closed, in short, not a dump of every result id);
    - the stage and result currently in force for the walk;

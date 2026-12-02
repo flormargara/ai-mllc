@@ -29,10 +29,11 @@ Qué recorrido conviene hacer con esta versión y qué observar.
 ## Sin publicar
 
 ### Agregado
-- Discovery opcional antes del intake: el token `/mllc-discovery` (adapter de Claude Code) y la skill compartida `discover-initiative`. Cuando no hay PRD, verifica si hace falta ML, registra cada respuesta con su estado y su fuente en `DISCOVERY_LOG.md` y redacta el PRD para el intake. No es una etapa y no escribe en `.mllc/`.
+- Discovery opcional antes del intake: el token `/mllc-discovery` (en los adapters de Claude Code, Cursor, Kiro y Copilot) y la skill compartida `discover-initiative`. Cuando no hay PRD, verifica si hace falta ML, registra cada respuesta con su estado y su fuente en `DISCOVERY_LOG.md` y redacta el PRD para el intake. No es una etapa y no escribe en `.mllc/`.
 
 ### Cambiado
-- `/mllc-intake` y `frame-initiative` leen el `DISCOVERY_LOG.md` como encuadre previo, y el intake ofrece el discovery cuando no hay PRD. `/mllc` lo ofrece cuando no hay iniciativa ni PRD.
+- `/mllc-intake` y `frame-initiative` leen el `DISCOVERY_LOG.md` como encuadre previo, y el intake ofrece el discovery cuando no hay PRD. `/mllc` lo ofrece cuando no hay iniciativa ni PRD. El agente `mllc` de Kiro y las personas de Cursor y Copilot nombran el token.
+- El bootstrap de Copilot provisiona `discover-initiative` aunque ninguna etapa la tenga en sus bindings, porque `/mllc-discovery` la usa.
 
 ## 0.1.0a1
 

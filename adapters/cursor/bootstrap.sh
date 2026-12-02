@@ -6,8 +6,8 @@
 # adapter's thin renderer (mllc-cursor), then renders the MLLC delivery
 # surface into Cursor's native primitives so it becomes invocable:
 #
-#   - the /mllc router, the seven /mllc-* stage tokens, and the /mllc-issue
-#     and /mllc-config support tokens (with the report destination read from
+#   - the /mllc router, the seven /mllc-* stage tokens, and the /mllc-issue,
+#     /mllc-config and /mllc-discovery support tokens (with the report destination read from
 #     adapters/issue-destination.json), plus the shared metacontract and
 #     operations protocol, as Agent Skills under .cursor/skills/ (each
 #     <name>/SKILL.md is invocable as /<name>);
@@ -86,4 +86,4 @@ install_editable "${MLLC_ROOT}/adapters/cursor/wrapper"
 echo "Rendering the Cursor surface (skills and rules) into ${TARGET_DIR}/.cursor ..."
 python3 -m mllc_cursor.provision --source "${MLLC_ROOT}/adapters/cursor" --shared-skills "${MLLC_ROOT}/skills" --target "${TARGET_DIR}"
 
-echo "Done. The effective constitution and the agent persona are rendered as .cursor/rules, the surface and the nuclear skills are provisioned as .cursor/skills, the binding configuration and local constitution are in place, and /mllc plus the seven /mllc-* stage tokens and the /mllc-issue and /mllc-config support tokens are now invocable in this project."
+echo "Done. The effective constitution and the agent persona are rendered as .cursor/rules, the surface and the nuclear skills are provisioned as .cursor/skills, the binding configuration and local constitution are in place, and /mllc plus the seven /mllc-* stage tokens and the /mllc-issue, /mllc-config and /mllc-discovery support tokens are now invocable in this project."

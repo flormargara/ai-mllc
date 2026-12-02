@@ -48,7 +48,7 @@ STAGE_TOKENS = (
     "mllc-model",
     "mllc-deploy",
 )
-SUPPORT_TOKENS = ("mllc-issue", "mllc-config")
+SUPPORT_TOKENS = ("mllc-issue", "mllc-config", "mllc-discovery")
 ALL_TOKENS = (ROUTER_TOKEN, *STAGE_TOKENS, *SUPPORT_TOKENS)
 
 # On Kiro the command layer renders as steering: the router and the stage
